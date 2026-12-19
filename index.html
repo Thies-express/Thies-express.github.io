@@ -1508,6 +1508,7 @@
 
       clearFiltersBtn.addEventListener('click', resetAllFilters);
       document.getElementById('emptyResetBtn').addEventListener('click', resetAllFilters);
+      document.getElementById('emptyPostAdBtn').addEventListener('click', openPostModal);
       document.getElementById('resetHomeLink').addEventListener('click', (e) => {
         e.preventDefault();
         resetAllFilters();
