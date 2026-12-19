@@ -549,14 +549,15 @@
         </div>
 
         <div>
-          <label for="adPhotoFile" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Photo réelle de l'article (fichier image)</label>
+          <label for="adPhotoFile" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Photos réelles de l'article (max. 5)</label>
           <input
             id="adPhotoFile"
             type="file"
             accept="image/*"
+            multiple
             class="w-full text-xs text-stone-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-terracotta-50 file:text-terracotta-700 hover:file:bg-terracotta-100 cursor-pointer"
           />
-          <p class="text-[11px] text-stone-400 mt-1">Optionnel : si vous ne choisissez pas de photo, une image par défaut sera utilisée.</p>
+          <p class="text-[11px] text-stone-400 mt-1">Optionnel : jusqu'à 5 photos. Si vous n'en choisissez aucune, une image par défaut sera utilisée.</p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -1043,7 +1044,52 @@
         }
       }
 
+      function readImageFileCompressed(file, maxDim = 1280, quality = 0.82) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('Lecture image impossible'));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => resolve(String(reader.result));
+            img.onload = () => {
+              try {
+                const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(img.width * scale));
+                canvas.height = Math.max(1, Math.round(img.height * scale));
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                resolve(canvas.toDataURL('image/jpeg', quality));
+              } catch (err) {
+                resolve(String(reader.result));
+              }
+            };
+            img.src = String(reader.result);
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function parseAdImages(value) {
+        if (typeof value === 'string' && value.trim().startsWith('[')) {
+          try {
+            const arr = JSON.parse(value);
+            if (Array.isArray(arr)) return arr.filter(Boolean);
+          } catch (err) {
+            /* valeur non-JSON : traitée comme image unique */
+          }
+        }
+        return value ? [value] : [];
+      }
+
+      function serializeAdImages(ad) {
+        const list = Array.isArray(ad.images) ? ad.images.filter(Boolean).slice(0, 5) : [];
+        if (list.length > 1) return JSON.stringify(list);
+        return list[0] || ad.image || '';
+      }
+
       function adFromDb(row) {
+        const imageList = parseAdImages(row.image);
         return {
           id: row.id,
           title: row.title,
@@ -1054,7 +1100,8 @@
           paymentMethod: row.payment_method || '',
           seller: row.seller || '',
           phone: row.phone || '',
-          image: row.image || '',
+          image: imageList[0] || '',
+          images: imageList,
           description: row.description || '',
           date: 'Publiée le ' + new Date(row.created_at).toLocaleDateString('fr-FR'),
           timestamp: Date.parse(row.created_at) || 0
@@ -1072,7 +1119,7 @@
           payment_method: ad.paymentMethod || '',
           seller: ad.seller || '',
           phone: ad.phone || '',
-          image: ad.image || '',
+          image: serializeAdImages(ad),
           description: ad.description || ''
         };
       }
@@ -1446,15 +1493,32 @@
         const cleanPhone = String(ad.phone || '').replace(/\D+/g, '');
         const whatsappNumber = cleanPhone.startsWith('221') ? cleanPhone : '221' + cleanPhone;
         const paymentStyle = getPaymentBadgeClasses(ad.paymentMethod);
+        const adImages = (Array.isArray(ad.images) && ad.images.length ? ad.images : [ad.image]).filter(Boolean);
 
         detailModalContent.innerHTML = `
           <div class="relative aspect-[16/9] max-h-72 w-full bg-stone-100 overflow-hidden">
             <img
-              src="${escapeHTML(ad.image || 'https://placehold.co/800x450/ffedd5/9a3412?text=Expat+Thies')}"
+              id="detailMainPhoto"
+              src="${escapeHTML(adImages[0] || 'https://placehold.co/800x450/ffedd5/9a3412?text=Expat+Thies')}"
               alt="${escapeHTML(ad.title)}"
               onerror="this.onerror=null;this.src='https://placehold.co/800x450/ffedd5/9a3412?text=Expat+Thies';"
               class="w-full h-full object-cover"
             />
+            ${
+              adImages.length > 1
+                ? `<div class="absolute bottom-2.5 left-2.5 right-2.5 flex gap-2 overflow-x-auto pb-1" id="detailThumbs">
+                    ${adImages
+                      .map(
+                        (src, index) => `
+                      <button type="button" data-thumb-index="${index}" class="shrink-0 w-14 h-14 rounded-lg overflow-hidden border-2 ${index === 0 ? 'border-terracotta-600' : 'border-white/70'} bg-stone-200 cursor-pointer">
+                        <img src="${escapeHTML(src)}" alt="Photo ${index + 1}" class="w-full h-full object-cover" />
+                      </button>
+                    `
+                      )
+                      .join('')}
+                  </div>`
+                : ''
+            }
             <button
               type="button"
               id="closeDetailModalBtn"
@@ -1520,6 +1584,21 @@
         document.body.style.overflow = 'hidden';
 
         document.getElementById('closeDetailModalBtn').addEventListener('click', closeDetailModal);
+
+        const detailThumbs = document.getElementById('detailThumbs');
+        if (detailThumbs) {
+          detailThumbs.querySelectorAll('[data-thumb-index]').forEach((thumbBtn) => {
+            thumbBtn.addEventListener('click', () => {
+              const index = Number(thumbBtn.getAttribute('data-thumb-index'));
+              const mainPhoto = document.getElementById('detailMainPhoto');
+              if (mainPhoto && adImages[index]) mainPhoto.src = adImages[index];
+              detailThumbs.querySelectorAll('[data-thumb-index]').forEach((b) => {
+                b.classList.toggle('border-terracotta-600', b === thumbBtn);
+                b.classList.toggle('border-white/70', b !== thumbBtn);
+              });
+            });
+          });
+        }
 
         const editMyAdBtn = document.getElementById('editMyAdBtn');
         if (editMyAdBtn) {
@@ -1737,7 +1816,7 @@
         const phone = document.getElementById('adPhone').value.trim();
         const description = document.getElementById('adDescription').value.trim();
         const photoFileInput = document.getElementById('adPhotoFile');
-        const photoFile = photoFileInput && photoFileInput.files ? photoFileInput.files[0] : null;
+        const photoFiles = photoFileInput && photoFileInput.files ? Array.from(photoFileInput.files).slice(0, 5) : [];
 
         if (!title || Number.isNaN(price) || price < 0 || !seller || !phone || !paymentMethod || !description) {
           formErrorBox.textContent = 'Veuillez remplir tous les champs obligatoires avec un prix valide.';
@@ -1745,18 +1824,15 @@
           return;
         }
 
-        let imageUrl = `https://placehold.co/600x400/ffedd5/9a3412?text=${encodeURIComponent('Expat Thies')}`;
-        if (photoFile) {
+        let imageList = [];
+        if (photoFiles.length > 0) {
           try {
-            imageUrl = await new Promise((resolve, reject) => {
-              const reader = new FileReader();
-              reader.onload = () => resolve(String(reader.result));
-              reader.onerror = () => reject(new Error('Lecture image impossible'));
-              reader.readAsDataURL(photoFile);
-            });
+            imageList = await Promise.all(
+              photoFiles.map((photoFile) => readImageFileCompressed(photoFile))
+            );
           } catch (err) {
             console.error('Erreur chargement photo:', err);
-            showToast('Photo non chargée, image par défaut utilisée.');
+            showToast('Certaines photos n\'ont pas pu être chargées.');
           }
         }
 
@@ -1772,7 +1848,8 @@
           timestamp: Date.now(),
           seller,
           phone,
-          image: imageUrl,
+          image: imageList[0] || `https://placehold.co/600x400/ffedd5/9a3412?text=${encodeURIComponent('Expat Thies')}`,
+          images: imageList,
           description
         };
 
