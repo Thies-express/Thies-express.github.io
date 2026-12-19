@@ -503,7 +503,7 @@
     <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl border border-stone-200 overflow-hidden my-auto">
       <div class="px-5 py-4 bg-terracotta-600 text-white flex items-center justify-between">
         <div>
-          <h3 class="text-base font-bold">Déposer une annonce à Thiès</h3>
+          <h3 id="postModalTitle" class="text-base font-bold">Déposer une annonce à Thiès</h3>
           <p class="text-xs text-terracotta-100">Remplissez les détails de votre article ou service</p>
         </div>
         <button type="button" id="closePostModalBtn" class="p-1.5 rounded-lg text-terracotta-100 hover:text-white hover:bg-terracotta-700 cursor-pointer" aria-label="Fermer">
@@ -670,6 +670,7 @@
           </button>
           <button
             type="submit"
+            id="postSubmitBtn"
             class="px-5 py-2.5 rounded-xl bg-terracotta-600 hover:bg-terracotta-700 text-white text-sm font-bold cursor-pointer"
           >
             Publier l'annonce
@@ -1122,6 +1123,7 @@
       };
 
       let pendingPhotos = [];
+      let editingAdId = null;
       let reviewsByAd = {};
       let verifiedSellers = new Set();
       let currentContactAdId = null;
@@ -1649,6 +1651,12 @@
           openAccountModal();
           return;
         }
+        editingAdId = null;
+        postAdForm.reset();
+        pendingPhotos = [];
+        renderPhotoPreview();
+        document.getElementById('postModalTitle').textContent = 'Déposer une annonce à Thiès';
+        document.getElementById('postSubmitBtn').textContent = "Publier l'annonce";
         formErrorBox.classList.add('hidden');
         const sellerInput = document.getElementById('adSeller');
         const phoneInput = document.getElementById('adPhone');
@@ -1667,6 +1675,34 @@
       function closePostModal() {
         postModal.classList.add('hidden');
         document.body.style.overflow = '';
+        editingAdId = null;
+      }
+
+      // ===== Modification d'une annonce : pré-remplissage du formulaire complet =====
+      function openPostModalForEdit(adId) {
+        const ad = ads.find((item) => item.id === adId);
+        if (!ad) return;
+        if (!currentAccount || !currentAccount.name) {
+          showToast('Veuillez créer ou activer votre compte vendeur avant de modifier.');
+          openAccountModal();
+          return;
+        }
+        openPostModal();
+        editingAdId = adId;
+        document.getElementById('postModalTitle').textContent = 'Modifier votre annonce';
+        document.getElementById('postSubmitBtn').textContent = '💾 Enregistrer les modifications';
+        document.getElementById('adTitle').value = ad.title;
+        document.getElementById('adCategory').value = ad.category || '';
+        document.getElementById('adPrice').value = ad.price;
+        document.getElementById('adCondition').value = ad.condition || '';
+        document.getElementById('adBadge').value = ad.badge || '';
+        document.getElementById('adPaymentMethod').value = ad.paymentMethod || 'Espèces direct';
+        document.getElementById('adSeller').value = ad.seller;
+        document.getElementById('adPhone').value = ad.phone;
+        document.getElementById('adDistrict').value = ad.district || '';
+        document.getElementById('adDescription').value = ad.description;
+        pendingPhotos = Array.isArray(ad.images) && ad.images.length ? ad.images.slice(0, 5) : (ad.image ? [ad.image] : []);
+        renderPhotoPreview();
       }
 
       function renderCategoryPills() {
@@ -2030,42 +2066,8 @@
         const editMyAdBtn = document.getElementById('editMyAdBtn');
         if (editMyAdBtn) {
           editMyAdBtn.addEventListener('click', () => {
-            const nextTitle = prompt('Nouveau titre de l\'annonce :', ad.title);
-            if (nextTitle === null) return;
-            const nextPriceRaw = prompt('Nouveau prix en FCFA :', String(ad.price));
-            if (nextPriceRaw === null) return;
-            const nextPrice = parseFloat(nextPriceRaw);
-            const nextPayment = prompt('Mode de paiement exigé (Wave, Orange Money ou Espèces direct) :', ad.paymentMethod || 'Wave');
-            if (nextPayment === null) return;
-            const nextDesc = prompt('Nouvelle description :', ad.description);
-            if (nextDesc === null) return;
-
-            const trimmedTitle = nextTitle.trim();
-            const trimmedDesc = nextDesc.trim();
-            const validPayments = ['Wave', 'Orange Money', 'Espèces direct'];
-            const chosenPayment = validPayments.includes(nextPayment.trim())
-              ? nextPayment.trim()
-              : (ad.paymentMethod || 'Espèces direct');
-
-            if (!trimmedTitle || Number.isNaN(nextPrice) || nextPrice < 0 || !trimmedDesc) {
-              showToast('Modification annulée : vérifiez le titre, le prix et la description.');
-              return;
-            }
-
-            ad.title = trimmedTitle;
-            ad.price = nextPrice;
-            ad.paymentMethod = chosenPayment;
-            ad.description = trimmedDesc;
-            ad.date = 'Modifiée';
-            saveAds(ads);
-            sbUpdate('ads', `id=eq.${encodeURIComponent(ad.id)}`, adToDb(ad)).catch((err) => {
-              console.error('Erreur mise à jour Supabase:', err);
-              showToast('Annonce mise à jour localement (connexion au serveur impossible).');
-            });
-            recordTrafficEvent('publish', `Annonce modifiée par ${ad.seller} : "${ad.title}" (${ad.paymentMethod})`);
-            renderAds();
-            openDetailModal(ad.id, true);
-            showToast('Votre annonce a été mise à jour.');
+            closeDetailModal();
+            openPostModalForEdit(ad.id);
           });
         }
 
@@ -2294,6 +2296,45 @@
         }
 
         const imageList = pendingPhotos.slice(0, 5);
+
+        // Mode modification d'une annonce existante
+        if (editingAdId) {
+          const ad = ads.find((item) => item.id === editingAdId);
+          if (ad) {
+            ad.title = title;
+            ad.category = category;
+            ad.price = price;
+            ad.condition = condition;
+            ad.badge = badge;
+            ad.paymentMethod = paymentMethod;
+            ad.seller = seller;
+            ad.phone = phone;
+            ad.district = district;
+            ad.description = description;
+            ad.date = 'Modifiée';
+            if (imageList.length) {
+              ad.image = imageList[0];
+              ad.images = imageList;
+            }
+            saveAds(ads);
+            sbUpdate('ads', `id=eq.${encodeURIComponent(ad.id)}`, adToDb(ad)).catch((err) => {
+              console.error('Erreur mise à jour Supabase:', err);
+              showToast('Annonce mise à jour localement (connexion au serveur impossible).');
+            });
+            recordTrafficEvent('publish', `Annonce modifiée par ${seller} : "${title}" (${paymentMethod})`);
+            editingAdId = null;
+            postAdForm.reset();
+            pendingPhotos = [];
+            renderPhotoPreview();
+            closePostModal();
+            renderAds();
+            const profilePage = document.getElementById('profilePage');
+            if (profilePage && !profilePage.classList.contains('hidden')) renderProfilePage();
+            showToast('✅ Annonce mise à jour.');
+            return;
+          }
+          editingAdId = null;
+        }
 
         const newAd = {
           id: 'thies-' + Date.now(),
