@@ -1020,6 +1020,29 @@
         if (!res.ok) throw new Error('Supabase suppression (' + res.status + ')');
       }
 
+      async function sbCount(table, query) {
+        const res = await fetch(`${SB_URL}/rest/v1/${table}?${query}&limit=0`, { method: 'HEAD', headers: sbHeaders({ Prefer: 'count=exact' }) });
+        const range = res.headers.get('content-range');
+        if (!res.ok || !range) return null;
+        const total = range.split('/')[1];
+        return total === '*' ? null : parseInt(total, 10);
+      }
+
+      function recordVisitGlobal() {
+        sbInsert('visits', { kind: 'visit' }).catch((err) => console.error('Compteur de visites indisponible:', err));
+      }
+
+      async function refreshGlobalVisits() {
+        try {
+          const total = await sbCount('visits', 'select=id');
+          if (total !== null && total !== undefined && !Number.isNaN(total)) {
+            document.getElementById('statVisits').textContent = String(total);
+          }
+        } catch (err) {
+          console.error('Compteur de visites global indisponible:', err);
+        }
+      }
+
       function adFromDb(row) {
         return {
           id: row.id,
@@ -1773,6 +1796,7 @@
       function renderAdminDashboard() {
         document.getElementById('adminCurrentUserLabel').textContent = adminCreds.username;
         document.getElementById('statVisits').textContent = String(traffic.visits);
+        refreshGlobalVisits();
         document.getElementById('statAds').textContent = String(ads.length);
         document.getElementById('statAdClicks').textContent = String(traffic.adClicks);
         document.getElementById('statSearches').textContent = String(traffic.searches);
@@ -2033,6 +2057,7 @@
 
       // Initialisation
       recordTrafficEvent('visit', 'Ouverture de la plateforme Expat Thiès');
+      recordVisitGlobal();
       updateAccountUI();
       renderCategoryPills();
       renderAds();
