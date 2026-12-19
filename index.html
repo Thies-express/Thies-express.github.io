@@ -907,27 +907,69 @@
           </div>
         </div>
 
-        <!-- Répartition des modes de paiement exigés -->
-        <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200">
-          <h4 class="text-sm font-bold text-stone-900 mb-2.5">Modes de paiement exigés sur les annonces</h4>
-          <div id="paymentBreakdownBox" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-            <!-- Injecté dynamiquement -->
+        <!-- Indicateurs plateforme (Supabase) -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div class="p-4 rounded-2xl bg-gradient-to-br from-violet-50 to-white border border-violet-200 shadow-2xs">
+            <div class="flex items-center justify-between text-xs font-semibold text-violet-800">
+              <span>Comptes créés</span>
+              <span class="w-2 h-2 rounded-full bg-violet-600"></span>
+            </div>
+            <div id="statAccounts" class="text-2xl sm:text-3xl font-extrabold text-violet-700 mt-1.5">…</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-gradient-to-br from-amber-50 to-white border border-amber-200 shadow-2xs">
+            <div class="flex items-center justify-between text-xs font-semibold text-amber-800">
+              <span>Vues d'annonces</span>
+              <span class="w-2 h-2 rounded-full bg-amber-600"></span>
+            </div>
+            <div id="statAdViews" class="text-2xl sm:text-3xl font-extrabold text-amber-700 mt-1.5">…</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-gradient-to-br from-pine-50 to-white border border-pine-200 shadow-2xs">
+            <div class="flex items-center justify-between text-xs font-semibold text-pine-800">
+              <span>Avis reçus</span>
+              <span class="w-2 h-2 rounded-full bg-pine-600"></span>
+            </div>
+            <div id="statReviews" class="text-2xl sm:text-3xl font-extrabold text-pine-700 mt-1.5">…</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-gradient-to-br from-sky-50 to-white border border-sky-200 shadow-2xs">
+            <div class="flex items-center justify-between text-xs font-semibold text-sky-800">
+              <span>Messages envoyés</span>
+              <span class="w-2 h-2 rounded-full bg-sky-600"></span>
+            </div>
+            <div id="statMessages" class="text-2xl sm:text-3xl font-extrabold text-sky-800 mt-1.5">…</div>
           </div>
         </div>
 
-        <!-- Journal récent du trafic interne -->
-        <div>
-          <h4 class="text-sm font-bold text-stone-900 mb-2.5">Journal récent du trafic interne</h4>
-          <div id="trafficLogList" class="divide-y divide-stone-100 border border-stone-200 rounded-2xl bg-white max-h-48 overflow-y-auto text-xs">
-            <!-- Injecté dynamiquement -->
+        <!-- Vendeurs vérifiés, top vues, quartiers -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="rounded-2xl border border-stone-200 bg-white overflow-hidden">
+            <div class="px-4 py-3 bg-stone-50 border-b border-stone-200">
+              <h4 class="text-sm font-bold text-stone-900">✓ Vendeurs vérifiés</h4>
+            </div>
+            <div class="p-3.5 space-y-2">
+              <div class="flex items-center gap-2">
+                <input id="newVerifiedPhone" type="text" inputmode="tel" placeholder="Numéro (ex: 77 123 45 67)" class="flex-1 px-3 py-2 rounded-xl border border-stone-200 text-xs focus:outline-none focus:border-pine-500" />
+                <button type="button" id="addVerifiedSellerBtn" class="px-3 py-2 rounded-xl bg-pine-700 hover:bg-pine-800 text-white text-xs font-bold cursor-pointer">Vérifier</button>
+              </div>
+              <div id="verifiedSellersList" class="space-y-1.5 max-h-40 overflow-y-auto text-xs">
+                <!-- Injecté dynamiquement -->
+              </div>
+            </div>
           </div>
-        </div>
-
-        <!-- Gestion / modération des annonces -->
-        <div>
-          <h4 class="text-sm font-bold text-stone-900 mb-2.5">Modération des annonces publiées</h4>
-          <div id="adminAdsList" class="divide-y divide-stone-100 border border-stone-200 rounded-2xl bg-white max-h-52 overflow-y-auto text-xs">
-            <!-- Injecté dynamiquement -->
+          <div class="rounded-2xl border border-stone-200 bg-white overflow-hidden">
+            <div class="px-4 py-3 bg-stone-50 border-b border-stone-200">
+              <h4 class="text-sm font-bold text-stone-900">👁 Annonces les plus vues</h4>
+            </div>
+            <div id="topViewedAdsList" class="divide-y divide-stone-100 max-h-48 overflow-y-auto text-xs">
+              <!-- Injecté dynamiquement -->
+            </div>
+          </div>
+          <div class="rounded-2xl border border-stone-200 bg-white overflow-hidden">
+            <div class="px-4 py-3 bg-stone-50 border-b border-stone-200">
+              <h4 class="text-sm font-bold text-stone-900">📍 Annonces par quartier</h4>
+            </div>
+            <div id="districtStatsBox" class="divide-y divide-stone-100 max-h-48 overflow-y-auto text-xs">
+              <!-- Injecté dynamiquement -->
+            </div>
           </div>
         </div>
 
@@ -2153,6 +2195,10 @@
         document.getElementById('statAdClicks').textContent = String(traffic.adClicks);
         document.getElementById('statSearches').textContent = String(traffic.searches);
         renderAdminTrends();
+        renderVerifiedSellersAdmin();
+        renderTopViewedAds();
+        renderDistrictStats();
+        loadAdminRemoteStats();
 
         const waveCount = ads.filter((a) => a.paymentMethod === 'Wave').length;
         const omCount = ads.filter((a) => a.paymentMethod === 'Orange Money').length;
@@ -2682,6 +2728,133 @@
           const ad = ads.find((item) => item.id === match[1]);
           if (ad) openDetailModal(ad.id);
         }
+      }
+
+      // ===== Admin : stats plateforme (Supabase) =====
+      async function loadAdminRemoteStats() {
+        const set = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = val;
+        };
+        try {
+          const [accounts, views, reviewsCount, messagesCount] = await Promise.all([
+            sbCount('accounts', 'select=id'),
+            sbCount('ad_views', 'select=id'),
+            sbCount('reviews', 'select=id'),
+            sbCount('messages', 'select=id')
+          ]);
+          set('statAccounts', accounts == null ? '—' : String(accounts));
+          set('statAdViews', views == null ? '—' : String(views));
+          set('statReviews', reviewsCount == null ? '—' : String(reviewsCount));
+          set('statMessages', messagesCount == null ? '—' : String(messagesCount));
+        } catch (err) {
+          console.error('Stats admin indisponibles:', err);
+        }
+      }
+
+      // ===== Admin : gestion des vendeurs vérifiés =====
+      function renderVerifiedSellersAdmin() {
+        const list = document.getElementById('verifiedSellersList');
+        if (!list) return;
+        if (!verifiedSellers.size) {
+          list.innerHTML = '<div class="text-stone-500">Aucun vendeur vérifié pour le moment.</div>';
+          return;
+        }
+        list.innerHTML = [...verifiedSellers]
+          .map(
+            (key) => `
+            <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-pine-50 border border-pine-200">
+              <span class="font-semibold text-stone-800">✓ ${escapeHTML(key)}</span>
+              <button type="button" data-unverify="${escapeHTML(key)}" class="px-2 py-1 rounded-md bg-red-50 hover:bg-red-100 text-red-700 font-semibold cursor-pointer">Retirer</button>
+            </div>
+          `
+          )
+          .join('');
+        list.querySelectorAll('[data-unverify]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const key = btn.getAttribute('data-unverify');
+            try {
+              await sbDelete('verified_sellers', `phone_key=eq.${encodeURIComponent(key)}`);
+              verifiedSellers.delete(key);
+              renderAds();
+              renderVerifiedSellersAdmin();
+              recordTrafficEvent('moderation', `Vendeur ${key} retiré des vérifiés`);
+              showToast('Vendeur retiré des vérifiés.');
+            } catch (err) {
+              showToast('Suppression impossible.');
+            }
+          });
+        });
+      }
+
+      document.getElementById('addVerifiedSellerBtn').addEventListener('click', async () => {
+        const input = document.getElementById('newVerifiedPhone');
+        const key = normalizePhoneKey(input.value);
+        if (!key || key.length < 7) {
+          showToast('Numéro invalide.');
+          return;
+        }
+        try {
+          await sbUpsert('verified_sellers', { phone_key: key });
+          verifiedSellers.add(key);
+          input.value = '';
+          renderAds();
+          renderVerifiedSellersAdmin();
+          recordTrafficEvent('moderation', `Vendeur vérifié ajouté (${key})`);
+          showToast('✓ Vendeur vérifié.');
+        } catch (err) {
+          showToast('Ajout impossible.');
+        }
+      });
+
+      // ===== Admin : top vues & quartiers =====
+      function renderTopViewedAds() {
+        const box = document.getElementById('topViewedAdsList');
+        if (!box) return;
+        const counts = window.__adViewCounts || {};
+        const rows = ads
+          .map((ad) => ({ ad, views: counts[ad.id] || 0 }))
+          .sort((a, b) => b.views - a.views)
+          .slice(0, 6);
+        if (!rows.length) {
+          box.innerHTML = '<div class="p-3.5 text-stone-500">Aucune annonce.</div>';
+          return;
+        }
+        box.innerHTML = rows
+          .map(
+            ({ ad, views }) => `
+            <div class="px-3.5 py-2 flex items-center justify-between gap-2">
+              <span class="truncate font-semibold text-stone-800">${escapeHTML(ad.title)}</span>
+              <span class="shrink-0 font-bold text-amber-700">👁 ${views}</span>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      function renderDistrictStats() {
+        const box = document.getElementById('districtStatsBox');
+        if (!box) return;
+        const byDistrict = {};
+        ads.forEach((ad) => {
+          const key = ad.district || 'Non précisé';
+          byDistrict[key] = (byDistrict[key] || 0) + 1;
+        });
+        const rows = Object.entries(byDistrict).sort((a, b) => b[1] - a[1]);
+        if (!rows.length) {
+          box.innerHTML = '<div class="p-3.5 text-stone-500">Aucune annonce.</div>';
+          return;
+        }
+        box.innerHTML = rows
+          .map(
+            ([name, count]) => `
+            <div class="px-3.5 py-2 flex items-center justify-between gap-2">
+              <span class="truncate">${escapeHTML(name)}</span>
+              <span class="shrink-0 font-bold">${count} annonce(s)</span>
+            </div>
+          `
+          )
+          .join('');
       }
 
       // ===== Tendances admin =====
