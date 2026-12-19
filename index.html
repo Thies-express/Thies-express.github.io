@@ -985,6 +985,16 @@
         return res.json();
       }
 
+      async function sbUpsert(table, rows) {
+        const res = await fetch(`${SB_URL}/rest/v1/${table}`, {
+          method: 'POST',
+          headers: sbHeaders({ Prefer: 'resolution=merge-duplicates,return=representation' }),
+          body: JSON.stringify(rows)
+        });
+        if (!res.ok) throw new Error('Supabase upsert ' + table + ' (' + res.status + ')');
+        return res.json();
+      }
+
       async function sbInsert(table, row) {
         const res = await fetch(`${SB_URL}/rest/v1/${table}`, {
           method: 'POST',
@@ -1084,10 +1094,7 @@
         } catch (err) {
           console.error('Erreur lecture identifiants admin:', err);
         }
-        return {
-          username: 'Gocheikh',
-          password: 'Boon051Fear644'
-        };
+        return null;
       }
 
       function saveAdminCreds(creds) {
@@ -1887,10 +1894,28 @@
         const adminUser = document.getElementById('adminUserInput').value.trim();
         const adminPass = document.getElementById('adminPassInput').value;
         const enteredHash = await hashSecret(adminPass);
-        const storedHash = adminCreds.passwordHash;
-        const userOk = adminUser === adminCreds.username;
-        const passOk = storedHash ? enteredHash === storedHash : adminPass === adminCreds.password;
-        if (!userOk || !passOk) {
+
+        let authenticated = false;
+        try {
+          const adminKey = 'admin:' + adminUser.toLowerCase();
+          const rows = await sbSelect('accounts', `phone_key=eq.${encodeURIComponent(adminKey)}&select=password_hash&limit=1`);
+          if (rows && rows.length) {
+            authenticated = enteredHash === rows[0].password_hash;
+          } else {
+            // Tout premier accès : cet identifiant devient administrateur (à faire immédiatement)
+            await sbUpsert('accounts', [{ phone_key: adminKey, name: adminUser, phone: '', password_hash: enteredHash, default_payment: '' }]);
+            authenticated = true;
+            showToast('Compte administrateur créé. Notez vos identifiants précieusement.');
+          }
+        } catch (err) {
+          console.error('Supabase admin indisponible, repli local:', err);
+          const localCreds = loadAdminCreds();
+          if (localCreds) {
+            const storedHash = localCreds.passwordHash;
+            authenticated = adminUser === localCreds.username && (storedHash ? enteredHash === storedHash : adminPass === localCreds.password);
+          }
+        }
+        if (!authenticated) {
           adminFailedAttempts += 1;
           if (adminFailedAttempts >= ADMIN_MAX_ATTEMPTS) {
             adminFailedAttempts = 0;
@@ -1970,8 +1995,14 @@
           return;
         }
         const nextPassHash = await hashSecret(nextPass);
+        const previousAdminKey = adminCreds && adminCreds.username ? 'admin:' + adminCreds.username.toLowerCase() : null;
         adminCreds = { username: nextUser, passwordHash: nextPassHash };
         saveAdminCreds(adminCreds);
+        sbUpsert('accounts', [{ phone_key: 'admin:' + nextUser.toLowerCase(), name: nextUser, phone: '', password_hash: nextPassHash, default_payment: '' }])
+          .catch((err) => console.error('Erreur synchronisation admin Supabase:', err));
+        if (previousAdminKey && previousAdminKey !== 'admin:' + nextUser.toLowerCase()) {
+          sbDelete('accounts', `phone_key=eq.${encodeURIComponent(previousAdminKey)}`).catch(() => {});
+        }
         renderAdminDashboard();
         showToast('Vos identifiants administrateur ont été mis à jour avec hachage SHA-256.');
       });
