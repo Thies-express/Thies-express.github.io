@@ -858,6 +858,8 @@
       const STORAGE_USERS_KEY = 'expat_thies_users_v1';
       const STORAGE_TRAFFIC_KEY = 'expat_thies_traffic_v1';
       const STORAGE_ADMIN_CREDS_KEY = 'expat_thies_admin_creds_v1';
+      const SB_URL = 'https://dsdcofgwbnmafziwnytc.supabase.co';
+      const SB_KEY = 'sb_publishable_jBmaDnAuQXTvDPK75nk0Sg_vIw3FSQx';
       const ADMIN_MAX_ATTEMPTS = 4;
       const ADMIN_LOCKOUT_MS = 2 * 60 * 1000;
 
@@ -970,21 +972,86 @@
         return String(phone || '').replace(/\D/g, '');
       }
 
-      function loadUsers() {
-        try {
-          const raw = localStorage.getItem(STORAGE_USERS_KEY);
-          return raw ? JSON.parse(raw) : {};
-        } catch (err) {
-          console.error('Erreur lecture comptes:', err);
-          return {};
-        }
+      function sbHeaders(extra) {
+        return Object.assign(
+          { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
+          extra || {}
+        );
       }
 
-      function saveUsersDirectory(users) {
+      async function sbSelect(table, query) {
+        const res = await fetch(`${SB_URL}/rest/v1/${table}?${query}`, { headers: sbHeaders() });
+        if (!res.ok) throw new Error('Supabase lecture ' + table + ' (' + res.status + ')');
+        return res.json();
+      }
+
+      async function sbInsert(table, row) {
+        const res = await fetch(`${SB_URL}/rest/v1/${table}`, {
+          method: 'POST',
+          headers: sbHeaders({ Prefer: 'return=representation' }),
+          body: JSON.stringify(row)
+        });
+        if (!res.ok) throw new Error('Supabase écriture ' + table + ' (' + res.status + ')');
+        return res.json();
+      }
+
+      async function sbUpdate(table, query, row) {
+        const res = await fetch(`${SB_URL}/rest/v1/${table}?${query}`, {
+          method: 'PATCH',
+          headers: sbHeaders({ Prefer: 'return=representation' }),
+          body: JSON.stringify(row)
+        });
+        if (!res.ok) throw new Error('Supabase modification (' + res.status + ')');
+        return res.json();
+      }
+
+      async function sbDelete(table, query) {
+        const res = await fetch(`${SB_URL}/rest/v1/${table}?${query}`, { method: 'DELETE', headers: sbHeaders() });
+        if (!res.ok) throw new Error('Supabase suppression (' + res.status + ')');
+      }
+
+      function adFromDb(row) {
+        return {
+          id: row.id,
+          title: row.title,
+          category: row.category || '',
+          price: Number(row.price),
+          condition: row.condition || '',
+          badge: row.badge || '',
+          paymentMethod: row.payment_method || '',
+          seller: row.seller || '',
+          phone: row.phone || '',
+          image: row.image || '',
+          description: row.description || '',
+          date: 'Publiée le ' + new Date(row.created_at).toLocaleDateString('fr-FR'),
+          timestamp: Date.parse(row.created_at) || 0
+        };
+      }
+
+      function adToDb(ad) {
+        return {
+          id: ad.id,
+          title: ad.title,
+          category: ad.category || '',
+          price: ad.price,
+          condition: ad.condition || '',
+          badge: ad.badge || '',
+          payment_method: ad.paymentMethod || '',
+          seller: ad.seller || '',
+          phone: ad.phone || '',
+          image: ad.image || '',
+          description: ad.description || ''
+        };
+      }
+
+      async function refreshAdsFromSupabase() {
         try {
-          localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(users));
+          const rows = await sbSelect('ads', 'select=*&order=created_at.desc');
+          ads = rows.map(adFromDb);
+          saveAds(ads);
+          renderAds();
         } catch (err) {
-          console.error('Erreur sauvegarde comptes:', err);
+          console.error('Supabase indisponible, affichage du cache local:', err);
         }
       }
 
@@ -1455,6 +1522,10 @@
             ad.description = trimmedDesc;
             ad.date = 'Modifiée';
             saveAds(ads);
+            sbUpdate('ads', `id=eq.${encodeURIComponent(ad.id)}`, adToDb(ad)).catch((err) => {
+              console.error('Erreur mise à jour Supabase:', err);
+              showToast('Annonce mise à jour localement (connexion au serveur impossible).');
+            });
             recordTrafficEvent('publish', `Annonce modifiée par ${ad.seller} : "${ad.title}" (${ad.paymentMethod})`);
             renderAds();
             openDetailModal(ad.id);
@@ -1560,15 +1631,21 @@
           return;
         }
 
-        const users = loadUsers();
         const phoneKey = normalizePhoneKey(phone);
-        if (users[phoneKey]) {
-          accountErrorBox.textContent = 'Un compte existe déjà avec ce numéro de téléphone. Utilisez l\'onglet « Se connecter ».';
+        try {
+          const existing = await sbSelect('accounts', `phone_key=eq.${encodeURIComponent(phoneKey)}&select=phone_key&limit=1`);
+          if (existing && existing.length) {
+            accountErrorBox.textContent = 'Un compte existe déjà avec ce numéro de téléphone. Utilisez l\'onglet « Se connecter ».';
+            accountErrorBox.classList.remove('hidden');
+            return;
+          }
+          await sbInsert('accounts', { phone_key: phoneKey, name, phone, password_hash: await hashSecret(password), default_payment: defaultPayment });
+        } catch (err) {
+          console.error('Erreur création compte:', err);
+          accountErrorBox.textContent = 'Création du compte impossible : vérifiez votre connexion internet.';
           accountErrorBox.classList.remove('hidden');
           return;
         }
-        users[phoneKey] = { name, phone, passwordHash: await hashSecret(password), defaultPayment };
-        saveUsersDirectory(users);
 
         currentAccount = { name, phone, defaultPayment };
         saveAccount(currentAccount);
@@ -1584,15 +1661,23 @@
         const phone = document.getElementById('loginPhone').value.trim();
         const password = document.getElementById('loginPassword').value;
         const loginErrorBox = document.getElementById('loginErrorBox');
-        const users = loadUsers();
-        const user = users[normalizePhoneKey(phone)];
+        let user = null;
+        try {
+          const rows = await sbSelect('accounts', `phone_key=eq.${encodeURIComponent(normalizePhoneKey(phone))}&select=name,phone,password_hash,default_payment&limit=1`);
+          user = rows && rows.length ? rows[0] : null;
+        } catch (err) {
+          console.error('Erreur connexion:', err);
+          loginErrorBox.textContent = 'Connexion impossible : vérifiez votre connexion internet.';
+          loginErrorBox.classList.remove('hidden');
+          return;
+        }
         const passwordHash = await hashSecret(password);
-        if (!user || (user.passwordHash !== passwordHash && user.password !== password)) {
+        if (!user || user.password_hash !== passwordHash) {
           loginErrorBox.textContent = 'Téléphone ou mot de passe incorrect.';
           loginErrorBox.classList.remove('hidden');
           return;
         }
-        currentAccount = { name: user.name, phone: user.phone, defaultPayment: user.defaultPayment };
+        currentAccount = { name: user.name, phone: user.phone, defaultPayment: user.default_payment };
         saveAccount(currentAccount);
         updateAccountUI();
         loginForm.reset();
@@ -1661,6 +1746,13 @@
           description
         };
 
+        try {
+          await sbInsert('ads', adToDb(newAd));
+        } catch (err) {
+          console.error('Erreur publication Supabase:', err);
+          showToast('Publication impossible : vérifiez votre connexion internet.');
+          return;
+        }
         ads.unshift(newAd);
         saveAds(ads);
         recordTrafficEvent('publish', `Nouvelle annonce publiée par ${seller} : "${title}" (${paymentMethod})`);
@@ -1744,6 +1836,7 @@
               const targetId = btn.getAttribute('data-delete-ad');
               ads = ads.filter((item) => item.id !== targetId);
               saveAds(ads);
+              sbDelete('ads', `id=eq.${encodeURIComponent(targetId)}`).catch((err) => console.error('Erreur suppression Supabase:', err));
               recordTrafficEvent('moderation', `Annonce supprimée par l'admin (ID ${targetId})`);
               renderAds();
               renderAdminDashboard();
@@ -1912,6 +2005,7 @@
       updateAccountUI();
       renderCategoryPills();
       renderAds();
+      refreshAdsFromSupabase();
     })();
   </script>
 </body>
