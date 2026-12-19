@@ -729,7 +729,7 @@
       <div class="sticky top-0 z-10 px-5 py-4 bg-stone-900 text-white flex items-center justify-between gap-3">
         <div>
           <h3 class="text-base sm:text-lg font-bold">Mon profil vendeur — Expat Thiès</h3>
-          <p class="text-xs text-stone-300">Visibilité de vos annonces publiées • build v2.3</p>
+          <p class="text-xs text-stone-300">Visibilité de vos annonces publiées • build v2.4</p>
         </div>
         <button type="button" id="closeProfileBtn" class="px-3 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800 font-semibold cursor-pointer">← Retour au site</button>
       </div>
@@ -763,7 +763,7 @@
       <div class="px-5 py-4 bg-stone-900 text-white flex items-center justify-between gap-3">
         <div>
           <h3 class="text-base sm:text-lg font-bold">Espace Administrateur — Expat Thiès</h3>
-          <p class="text-xs text-stone-300">Accès réservé avec vos identifiants • Suivi du trafic • build v2.3</p>
+          <p class="text-xs text-stone-300">Accès réservé avec vos identifiants • Suivi du trafic • build v2.4</p>
         </div>
         <button type="button" id="closeAdminModalBtn" class="px-3 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800 font-semibold cursor-pointer" aria-label="Fermer">
           ← Retour au site
@@ -3142,7 +3142,7 @@
             ].filter(Boolean).join(' ');
             const action = isAdminRow
               ? ''
-              : `<button type="button" data-toggle-block-user="${escapeHTML(userKey)}" class="px-2 py-1 rounded-md ${blocked ? 'bg-white border border-stone-200 hover:bg-stone-100 text-stone-700' : 'bg-red-50 hover:bg-red-100 text-red-700'} font-semibold cursor-pointer">${blocked ? 'Débloquer' : '🚫 Bloquer'}</button>`;
+              : `<div class="flex items-center gap-1.5"><button type="button" data-toggle-block-user="${escapeHTML(userKey)}" class="px-2 py-1 rounded-md ${blocked ? 'bg-white border border-stone-200 hover:bg-stone-100 text-stone-700' : 'bg-red-50 hover:bg-red-100 text-red-700'} font-semibold cursor-pointer">${blocked ? 'Débloquer' : '🚫 Bloquer'}</button><button type="button" data-delete-user="${escapeHTML(userKey)}" class="px-2 py-1 rounded-md bg-red-100 hover:bg-red-200 text-red-800 font-semibold cursor-pointer" title="Supprimer définitivement ce compte">🗑️ Supprimer</button></div>`;
             return `
               <div class="px-3 py-2 flex items-center justify-between gap-2">
                 <div class="min-w-0">
@@ -3168,6 +3168,24 @@
               recordTrafficEvent('moderation', `Utilisateur ${key} ${blockedPhones.has(key) ? 'débloqué' : 'bloqué'} par l'admin`);
               renderUsersAdmin();
               renderBlockedUsersAdmin();
+            });
+          });
+          list.querySelectorAll('[data-delete-user]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+              const key = btn.getAttribute('data-delete-user');
+              if (!key) return;
+              if (!confirm(`Supprimer définitivement le compte « ${key} » ?\n\nLe compte et son mot de passe seront effacés. Ses annonces restent en ligne.`)) return;
+              try {
+                await sbDelete('accounts', `phone_key=eq.${encodeURIComponent(key)}`);
+                blockedPhones.delete(key);
+                showToast('🗑️ Compte supprimé.');
+                recordTrafficEvent('moderation', `Compte ${key} supprimé par l'admin`);
+                renderUsersAdmin();
+                renderBlockedUsersAdmin();
+              } catch (err) {
+                console.error('Erreur suppression compte:', err);
+                showToast('⚠️ Suppression du compte impossible (' + (err && err.message ? err.message : 'erreur inconnue') + ').');
+              }
             });
           });
         } catch (err) {
