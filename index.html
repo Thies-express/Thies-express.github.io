@@ -1,0 +1,1732 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expat Thiès — Petites Annonces &amp; Marketplace à Thiès</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            terracotta: {
+              50: '#fff7ed',
+              100: '#ffedd5',
+              200: '#fed7aa',
+              300: '#fdba74',
+              400: '#fb923c',
+              500: '#ea580c',
+              600: '#c2410c',
+              700: '#9a3412',
+              800: '#7c2d12',
+              900: '#431407',
+            },
+            pine: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-stone-50 text-stone-900 font-sans antialiased selection:bg-terracotta-200 selection:text-terracotta-900 min-h-screen flex flex-col">
+
+  <!-- Barre supérieure d'identité locale -->
+  <div class="bg-stone-900 text-stone-200 text-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 truncate">
+        <span class="inline-block w-2 h-2 rounded-full bg-pine-500 shrink-0"></span>
+        <span class="truncate">Plateforme locale de petites annonces à <strong>Thiès</strong> — Achetez et vendez facilement</span>
+      </div>
+      <div class="hidden sm:flex items-center gap-4 text-stone-400 shrink-0">
+        <span>Compte vendeur requis pour publier</span>
+        <span>•</span>
+        <span>Paiements en FCFA</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- En-tête principal -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-stone-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+      <!-- Logo Expat Thiès -->
+      <a href="#top" id="resetHomeLink" class="flex items-center gap-2.5 group shrink-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-terracotta-500 to-terracotta-700 flex items-center justify-center text-white font-extrabold text-lg shadow-sm group-hover:scale-105 transition-transform">
+          ET
+        </div>
+        <div class="leading-tight">
+          <div class="text-lg sm:text-xl font-extrabold tracking-tight text-stone-900">
+            Expat <span class="text-terracotta-600">Thiès</span>
+          </div>
+          <div class="text-[11px] font-medium text-stone-500 hidden xs:block">
+            Tout vendre &amp; acheter à Thiès
+          </div>
+        </div>
+      </a>
+
+      <!-- Actions compte et publication -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button
+          type="button"
+          id="accountBtn"
+          class="inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-800 transition-colors cursor-pointer"
+        >
+          <svg class="w-4 h-4 text-terracotta-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
+          <span id="accountBtnLabel" class="truncate max-w-[110px] sm:max-w-[160px]">Mon compte</span>
+        </button>
+
+        <button
+          type="button"
+          id="openPostModalBtn"
+          class="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-terracotta-600 hover:bg-terracotta-700 active:scale-[0.99] text-white shadow-sm transition-all cursor-pointer shrink-0"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Déposer une annonce</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Bannière de recherche et filtres (sans filtre quartier) -->
+  <section id="top" class="bg-gradient-to-b from-terracotta-50/90 via-white to-stone-50 border-b border-stone-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-5">
+      <div class="max-w-3xl mb-5">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-terracotta-100 text-terracotta-800 mb-2">
+          Marketplace locale de Thiès
+        </span>
+        <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-stone-900">
+          Trouvez ou vendez de tout à <span class="text-terracotta-600">Thiès</span>
+        </h1>
+        <p class="text-sm sm:text-base text-stone-600 mt-1.5">
+          Téléphones, véhicules, immobilier, électroménager, mode, agroalimentaire, BTP et services — publiez avec votre compte vendeur et choisissez votre mode de paiement.
+        </p>
+      </div>
+
+      <!-- Barre de recherche principale -->
+      <form id="searchFilterForm" class="bg-white p-2.5 sm:p-3 rounded-2xl border border-stone-200 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-2.5">
+        <div class="md:col-span-5 relative">
+          <label for="searchInput" class="sr-only">Rechercher un produit ou service</label>
+          <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+          </svg>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Que recherchez-vous à Thiès ? (ex: iPhone, terrain, moto...)"
+            class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-stone-200 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-terracotta-500 focus:ring-2 focus:ring-terracotta-500/15"
+          />
+        </div>
+
+        <div class="md:col-span-3">
+          <label for="categorySelect" class="sr-only">Catégorie</label>
+          <select
+            id="categorySelect"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm font-medium text-stone-800 bg-white focus:outline-none focus:border-terracotta-500 focus:ring-2 focus:ring-terracotta-500/15"
+          >
+            <option value="">Toutes les catégories</option>
+            <option value="Véhicules">Véhicules</option>
+            <option value="Immobilier">Immobilier</option>
+            <option value="High-Tech & Téléphones">High-Tech &amp; Téléphones</option>
+            <option value="Électroménager">Électroménager</option>
+            <option value="Mode & Accessoires">Mode &amp; Accessoires</option>
+            <option value="Agroalimentaire">Agroalimentaire</option>
+            <option value="Beauté & Santé">Beauté &amp; Santé</option>
+            <option value="BTP & Matériaux">BTP &amp; Matériaux</option>
+            <option value="Bébé & Enfant">Bébé &amp; Enfant</option>
+            <option value="Emploi & Services">Emploi &amp; Services</option>
+            <option value="Divers">Divers</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-2">
+          <label for="maxPriceInput" class="sr-only">Budget max (FCFA)</label>
+          <input
+            id="maxPriceInput"
+            type="number"
+            min="0"
+            step="500"
+            placeholder="Budget max (FCFA)"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-terracotta-500 focus:ring-2 focus:ring-terracotta-500/15"
+          />
+        </div>
+
+        <div class="md:col-span-2 flex gap-2">
+          <button
+            type="submit"
+            class="flex-1 px-4 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-sm font-semibold transition-colors cursor-pointer"
+          >
+            Filtrer
+          </button>
+          <button
+            type="button"
+            id="clearFiltersBtn"
+            title="Réinitialiser les filtres"
+            class="px-3 py-2.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-600 text-sm font-medium transition-colors cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      </form>
+
+      <!-- Ruban des catégories rapides -->
+      <div id="categoryPills" class="mt-4 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <!-- Généré dynamiquement en JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Zone principale des annonces -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Barre de résultats et tri -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+      <div>
+        <h2 id="resultsTitle" class="text-lg sm:text-xl font-bold text-stone-900">
+          Annonces à Thiès
+        </h2>
+        <p id="resultsCount" class="text-xs sm:text-sm text-stone-500 mt-0.5">
+          0 annonce disponible
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2 self-start sm:self-auto">
+        <label for="sortSelect" class="text-xs font-semibold text-stone-500 uppercase tracking-wider">Trier :</label>
+        <select
+          id="sortSelect"
+          class="px-3 py-2 rounded-xl border border-stone-200 bg-white text-xs sm:text-sm font-medium text-stone-800 focus:outline-none focus:border-terracotta-500"
+        >
+          <option value="newest">Plus récentes</option>
+          <option value="price-asc">Prix : croissant</option>
+          <option value="price-desc">Prix : décroissant</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Grille d'annonces -->
+    <div id="adsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+      <!-- Cartes générées dynamiquement -->
+    </div>
+
+    <!-- État vide lorsqu'il n'y a aucune annonce -->
+    <div id="emptyState" class="hidden bg-white border border-dashed border-stone-300 rounded-2xl p-8 sm:p-12 text-center my-4">
+      <div class="w-14 h-14 rounded-2xl bg-terracotta-50 text-terracotta-600 flex items-center justify-center mx-auto mb-4">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+        </svg>
+      </div>
+      <h3 id="emptyStateTitle" class="text-lg font-bold text-stone-900">Aucune annonce pour le moment</h3>
+      <p id="emptyStateDesc" class="text-sm text-stone-500 max-w-md mx-auto mt-1.5">
+        Créez votre compte vendeur et publiez votre première annonce à Thiès dès maintenant.
+      </p>
+      <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
+        <button
+          type="button"
+          id="emptyPostAdBtn"
+          class="px-4 py-2.5 rounded-xl bg-terracotta-600 hover:bg-terracotta-700 text-white text-sm font-bold transition-colors cursor-pointer"
+        >
+          + Déposer une annonce
+        </button>
+        <button
+          type="button"
+          id="emptyResetBtn"
+          class="px-4 py-2.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-700 text-sm font-semibold transition-colors cursor-pointer"
+        >
+          Réinitialiser les filtres
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Pied de page -->
+  <footer class="bg-white border-t border-stone-200 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-500">
+      <div class="font-semibold text-stone-700">
+        Expat Thiès — Petites annonces locales à Thiès, Sénégal
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <span>Paiements acceptés selon choix du vendeur : Wave • Orange Money • Espèces direct</span>
+        <button
+          type="button"
+          id="secretAdminTrigger"
+          class="text-stone-400 hover:text-stone-600 transition-colors cursor-pointer"
+          title="Accès réservé"
+        >
+          •
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modale Compte Vendeur (Connexion / Création de compte) -->
+  <div id="accountModal" class="fixed inset-0 z-50 hidden bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-xl border border-stone-200 overflow-hidden">
+      <div class="px-5 py-4 bg-stone-900 text-white flex items-center justify-between">
+        <div>
+          <h3 id="accountModalTitle" class="text-base font-bold">Compte vendeur Expat Thiès</h3>
+          <p class="text-xs text-stone-300">Obligatoire pour publier une annonce</p>
+        </div>
+        <button type="button" id="closeAccountModalBtn" class="p-1.5 rounded-lg text-stone-300 hover:text-white hover:bg-stone-800 cursor-pointer" aria-label="Fermer">
+          ✕
+        </button>
+      </div>
+
+      <div id="accountLoggedInView" class="hidden p-5 space-y-4">
+        <div class="p-4 rounded-xl bg-pine-50 border border-pine-200">
+          <div class="text-xs font-bold uppercase tracking-wider text-pine-700">Compte actif</div>
+          <div id="activeAccountName" class="text-base font-extrabold text-stone-900 mt-0.5">—</div>
+          <div id="activeAccountPhone" class="text-sm text-stone-600">—</div>
+          <div id="activeAccountPayment" class="mt-2 inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-pine-200 text-pine-800">
+            Paiement préféré : —
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button
+            type="button"
+            id="logoutAccountBtn"
+            class="px-3.5 py-2 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-700 text-xs sm:text-sm font-semibold cursor-pointer"
+          >
+            Se déconnecter
+          </button>
+          <button
+            type="button"
+            id="continueToPostBtn"
+            class="px-4 py-2 rounded-xl bg-terracotta-600 hover:bg-terracotta-700 text-white text-xs sm:text-sm font-bold cursor-pointer"
+          >
+            Publier une annonce
+          </button>
+        </div>
+      </div>
+
+      <form id="accountForm" class="p-5 space-y-3.5">
+        <div id="accountErrorBox" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium"></div>
+
+        <div>
+          <label for="accName" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Nom complet ou boutique *</label>
+          <input
+            id="accName"
+            type="text"
+            required
+            placeholder="Ex: Moussa Diop / Thiès Tech"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-terracotta-500"
+          />
+        </div>
+
+        <div>
+          <label for="accPhone" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Téléphone / WhatsApp *</label>
+          <input
+            id="accPhone"
+            type="tel"
+            required
+            placeholder="Ex: 77 123 45 67"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-terracotta-500"
+          />
+        </div>
+
+        <div>
+          <label for="accPassword" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Mot de passe *</label>
+          <input
+            id="accPassword"
+            type="password"
+            required
+            minlength="4"
+            placeholder="Au moins 4 caractères"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-terracotta-500"
+          />
+        </div>
+
+        <div>
+          <label for="accDefaultPayment" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Mode de paiement préféré du vendeur *</label>
+          <select
+            id="accDefaultPayment"
+            required
+            class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm bg-white font-medium focus:outline-none focus:border-terracotta-500"
+          >
+            <option value="Wave">Paiement électronique : Wave</option>
+            <option value="Orange Money">Paiement électronique : Orange Money</option>
+            <option value="Espèces direct">Espèces direct</option>
+          </select>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            id="cancelAccountModalBtn"
+            class="px-4 py-2.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-700 text-sm font-semibold cursor-pointer"
+          >
+            Annuler
+          </button>
+          <button
+            type="submit"
+            class="px-4 py-2.5 rounded-xl bg-terracotta-600 hover:bg-terracotta-700 text-white text-sm font-bold cursor-pointer"
+          >
+            Créer et activer le compte
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modale Déposer une annonce -->
+  <div id="postModal" class="fixed inset-0 z-50 hidden bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl border border-stone-200 overflow-hidden my-auto">
+      <div class="px-5 py-4 bg-terracotta-600 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">Déposer une annonce à Thiès</h3>
+          <p class="text-xs text-terracotta-100">Remplissez les détails de votre article ou service</p>
+        </div>
+        <button type="button" id="closePostModalBtn" class="p-1.5 rounded-lg text-terracotta-100 hover:text-white hover:bg-terracotta-700 cursor-pointer" aria-label="Fermer">
+          ✕
+        </button>
+      </div>
+
+      <form id="postAdForm" class="p-5 space-y-3.5">
+        <div id="formErrorBox" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium"></div>
+
+        <div>
+          <label for="adTitle" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Titre de l'annonce *</label>
+          <input
+            id="adTitle"
+            type="text"
+            required
+            placeholder="Ex: Samsung Galaxy A55 256Go comme neuf"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-terracotta-500"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="adCategory" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Catégorie *</label>
+            <select
+              id="adCategory"
+              required
+              class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:border-terracotta-500"
+            >
+              <option value="Véhicules">Véhicules</option>
+              <option value="Immobilier">Immobilier</option>
+              <option value="High-Tech & Téléphones">High-Tech &amp; Téléphones</option>
+              <option value="Électroménager">Électroménager</option>
+              <option value="Mode & Accessoires">Mode &amp; Accessoires</option>
+              <option value="Agroalimentaire">Agroalimentaire</option>
+              <option value="Beauté & Santé">Beauté &amp; Santé</option>
+              <option value="BTP & Matériaux">BTP &amp; Matériaux</option>
+              <option value="Bébé & Enfant">Bébé &amp; Enfant</option>
+              <option value="Emploi & Services">Emploi &amp; Services</option>
+              <option value="Divers">Divers</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="adPrice" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Prix (FCFA) *</label>
+            <input
+              id="adPrice"
+              type="number"
+              min="0"
+              step="100"
+              required
+              placeholder="Ex: 165000"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-terracotta-500"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="adCondition" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">État</label>
+            <select
+              id="adCondition"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:border-terracotta-500"
+            >
+              <option value="Bon état">Bon état</option>
+              <option value="Comme neuf">Comme neuf</option>
+              <option value="Neuf">Neuf</option>
+              <option value="Service / Prestation">Service / Prestation</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="adBadge" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Badge (optionnel)</label>
+            <select
+              id="adBadge"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:border-terracotta-500"
+            >
+              <option value="">Aucun badge spécial</option>
+              <option value="Urgent">Urgent</option>
+              <option value="Neuf">Neuf</option>
+              <option value="Vérifié">Vérifié</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="adPaymentMethod" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Mode de paiement exigé par le vendeur *</label>
+          <select
+            id="adPaymentMethod"
+            required
+            class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm bg-white font-medium focus:outline-none focus:border-terracotta-500"
+          >
+            <option value="Wave">Paiement électronique : Wave</option>
+            <option value="Orange Money">Paiement électronique : Orange Money</option>
+            <option value="Espèces direct">Espèces direct</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="adPhotoFile" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Photo réelle de l'article (fichier image)</label>
+          <input
+            id="adPhotoFile"
+            type="file"
+            accept="image/*"
+            class="w-full text-xs text-stone-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-terracotta-50 file:text-terracotta-700 hover:file:bg-terracotta-100 cursor-pointer"
+          />
+          <p class="text-[11px] text-stone-400 mt-1">Optionnel : si vous ne choisissez pas de photo, une image par défaut sera utilisée.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="adSeller" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Nom du vendeur *</label>
+            <input
+              id="adSeller"
+              type="text"
+              required
+              class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-terracotta-500"
+            />
+          </div>
+
+          <div>
+            <label for="adPhone" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Téléphone *</label>
+            <input
+              id="adPhone"
+              type="tel"
+              required
+              placeholder="77 000 00 00"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-terracotta-500"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="adDescription" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Description *</label>
+          <textarea
+            id="adDescription"
+            rows="3"
+            required
+            placeholder="Décrivez votre produit ou service à Thiès (état, caractéristiques, disponibilité...)"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-terracotta-500"
+          ></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            id="cancelPostModalBtn"
+            class="px-4 py-2.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-700 text-sm font-semibold cursor-pointer"
+          >
+            Annuler
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2.5 rounded-xl bg-terracotta-600 hover:bg-terracotta-700 text-white text-sm font-bold cursor-pointer"
+          >
+            Publier l'annonce
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modale Détail d'une annonce -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div id="detailModalContent" class="bg-white rounded-2xl max-w-2xl w-full shadow-xl border border-stone-200 overflow-hidden my-auto">
+      <!-- Contenu injecté dynamiquement -->
+    </div>
+  </div>
+
+  <!-- Modale Espace Administrateur (Connexion par identifiants + Trafic interne) -->
+  <div id="adminModal" class="fixed inset-0 z-50 hidden bg-stone-950/65 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-stone-200 overflow-hidden my-auto">
+      <div class="px-5 py-4 bg-stone-900 text-white flex items-center justify-between gap-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold">Espace Administrateur — Expat Thiès</h3>
+          <p class="text-xs text-stone-300">Accès réservé avec vos identifiants • Suivi du trafic de la plateforme</p>
+        </div>
+        <button type="button" id="closeAdminModalBtn" class="p-1.5 rounded-lg text-stone-300 hover:text-white hover:bg-stone-800 cursor-pointer" aria-label="Fermer">
+          ✕
+        </button>
+      </div>
+
+      <!-- Formulaire de connexion administrateur -->
+      <form id="adminLoginForm" class="p-5 sm:p-6 max-w-md mx-auto space-y-4">
+        <div class="p-3.5 rounded-xl bg-terracotta-50 border border-terracotta-200 text-xs text-terracotta-900">
+          Saisissez votre identifiant et votre mot de passe administrateur (modifiable une fois connecté dans l'espace admin).
+        </div>
+
+        <div id="adminLoginError" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium"></div>
+
+        <div>
+          <label for="adminUserInput" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Identifiant administrateur *</label>
+          <input
+            id="adminUserInput"
+            type="text"
+            required
+            placeholder="Votre identifiant administrateur"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-terracotta-500"
+          />
+        </div>
+
+        <div>
+          <label for="adminPassInput" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Mot de passe administrateur *</label>
+          <input
+            id="adminPassInput"
+            type="password"
+            required
+            placeholder="Votre mot de passe"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-terracotta-500"
+          />
+        </div>
+
+        <div class="pt-1 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            id="cancelAdminLoginBtn"
+            class="px-4 py-2.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-700 text-sm font-semibold cursor-pointer"
+          >
+            Annuler
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-sm font-bold cursor-pointer"
+          >
+            Se connecter
+          </button>
+        </div>
+      </form>
+
+      <!-- Tableau de bord trafic (visible uniquement après authentification admin) -->
+      <div id="adminDashboard" class="hidden p-5 sm:p-6 space-y-6 max-h-[82vh] overflow-y-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-200">
+          <div class="text-xs sm:text-sm text-stone-600">
+            Connecté en tant qu'administrateur : <strong id="adminCurrentUserLabel" class="text-stone-900"></strong>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              id="exportJsonBtn"
+              class="px-3 py-1.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-700 text-xs font-semibold cursor-pointer"
+            >
+              Exporter JSON
+            </button>
+            <button
+              type="button"
+              id="exportCsvBtn"
+              class="px-3 py-1.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-700 text-xs font-semibold cursor-pointer"
+            >
+              Exporter CSV
+            </button>
+            <button
+              type="button"
+              id="resetTrafficBtn"
+              class="px-3 py-1.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-700 text-xs font-semibold cursor-pointer"
+            >
+              Réinitialiser stats trafic
+            </button>
+            <button
+              type="button"
+              id="adminLogoutBtn"
+              class="px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold cursor-pointer"
+            >
+              Déconnexion admin
+            </button>
+          </div>
+        </div>
+
+        <!-- Indicateurs clés du trafic interne -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div class="p-4 rounded-2xl bg-gradient-to-br from-stone-50 to-white border border-stone-200 shadow-2xs">
+            <div class="flex items-center justify-between text-xs font-semibold text-stone-500">
+              <span>Visites / sessions</span>
+              <span class="w-2 h-2 rounded-full bg-stone-800"></span>
+            </div>
+            <div id="statVisits" class="text-2xl sm:text-3xl font-extrabold text-stone-900 mt-1.5">0</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-gradient-to-br from-terracotta-50 to-white border border-terracotta-200 shadow-2xs">
+            <div class="flex items-center justify-between text-xs font-semibold text-terracotta-800">
+              <span>Annonces actives</span>
+              <span class="w-2 h-2 rounded-full bg-terracotta-600"></span>
+            </div>
+            <div id="statAds" class="text-2xl sm:text-3xl font-extrabold text-terracotta-700 mt-1.5">0</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-gradient-to-br from-pine-50 to-white border border-pine-200 shadow-2xs">
+            <div class="flex items-center justify-between text-xs font-semibold text-pine-800">
+              <span>Clics fiches annonces</span>
+              <span class="w-2 h-2 rounded-full bg-pine-600"></span>
+            </div>
+            <div id="statAdClicks" class="text-2xl sm:text-3xl font-extrabold text-pine-700 mt-1.5">0</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-gradient-to-br from-sky-50 to-white border border-sky-200 shadow-2xs">
+            <div class="flex items-center justify-between text-xs font-semibold text-sky-800">
+              <span>Recherches / filtres</span>
+              <span class="w-2 h-2 rounded-full bg-sky-600"></span>
+            </div>
+            <div id="statSearches" class="text-2xl sm:text-3xl font-extrabold text-sky-800 mt-1.5">0</div>
+          </div>
+        </div>
+
+        <!-- Répartition des modes de paiement exigés -->
+        <div class="p-4 rounded-2xl bg-stone-50/80 border border-stone-200">
+          <div class="flex items-center justify-between mb-3">
+            <h4 class="text-sm font-bold text-stone-900">Modes de paiement exigés sur les annonces</h4>
+            <span class="text-[11px] font-medium text-stone-500">Répartition en temps réel</span>
+          </div>
+          <div id="paymentBreakdownBox" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <!-- Injecté dynamiquement -->
+          </div>
+        </div>
+
+        <!-- Vue ordonnée côte à côte : Journal récent & Modération -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="rounded-2xl border border-stone-200 bg-white overflow-hidden">
+            <div class="px-4 py-3 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
+              <h4 class="text-sm font-bold text-stone-900">Journal récent du trafic interne</h4>
+              <span class="text-[11px] font-semibold text-stone-500">Dernières actions</span>
+            </div>
+            <div id="trafficLogList" class="divide-y divide-stone-100 max-h-56 overflow-y-auto text-xs">
+              <!-- Injecté dynamiquement -->
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-stone-200 bg-white overflow-hidden">
+            <div class="px-4 py-3 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
+              <h4 class="text-sm font-bold text-stone-900">Annonces publiées &amp; modération</h4>
+              <span class="text-[11px] font-semibold text-stone-500">Contrôle direct</span>
+            </div>
+            <div id="adminAdsList" class="divide-y divide-stone-100 max-h-56 overflow-y-auto text-xs">
+              <!-- Injecté dynamiquement -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Répartition des modes de paiement exigés -->
+        <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200">
+          <h4 class="text-sm font-bold text-stone-900 mb-2.5">Modes de paiement exigés sur les annonces</h4>
+          <div id="paymentBreakdownBox" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <!-- Injecté dynamiquement -->
+          </div>
+        </div>
+
+        <!-- Journal récent du trafic interne -->
+        <div>
+          <h4 class="text-sm font-bold text-stone-900 mb-2.5">Journal récent du trafic interne</h4>
+          <div id="trafficLogList" class="divide-y divide-stone-100 border border-stone-200 rounded-2xl bg-white max-h-48 overflow-y-auto text-xs">
+            <!-- Injecté dynamiquement -->
+          </div>
+        </div>
+
+        <!-- Gestion / modération des annonces -->
+        <div>
+          <h4 class="text-sm font-bold text-stone-900 mb-2.5">Modération des annonces publiées</h4>
+          <div id="adminAdsList" class="divide-y divide-stone-100 border border-stone-200 rounded-2xl bg-white max-h-52 overflow-y-auto text-xs">
+            <!-- Injecté dynamiquement -->
+          </div>
+        </div>
+
+        <!-- Modifier ses identifiants administrateur -->
+        <form id="adminCredentialsForm" class="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-3">
+          <h4 class="text-sm font-bold text-stone-900">Changer mes identifiants administrateur</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input
+              id="newAdminUser"
+              type="text"
+              required
+              placeholder="Nouvel identifiant (ex: moi@expatthies.sn)"
+              class="w-full px-3 py-2 rounded-xl border border-stone-200 bg-white text-xs sm:text-sm focus:outline-none focus:border-terracotta-500"
+            />
+            <input
+              id="newAdminPass"
+              type="password"
+              required
+              minlength="6"
+              placeholder="Nouveau mot de passe (min. 6 car.)"
+              class="w-full px-3 py-2 rounded-xl border border-stone-200 bg-white text-xs sm:text-sm focus:outline-none focus:border-terracotta-500"
+            />
+          </div>
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-xl bg-terracotta-600 hover:bg-terracotta-700 text-white text-xs font-bold cursor-pointer"
+          >
+            Enregistrer les nouveaux identifiants
+          </button>
+        </form>
+
+        <!-- Repères pour passage en production avec serveur dédié -->
+        <div class="p-4 rounded-2xl bg-stone-900 text-stone-200 space-y-2 text-xs">
+          <div class="font-bold text-white">Passage en production publique (sécurité serveur)</div>
+          <p class="text-stone-300 leading-relaxed">
+            Actuellement, les données et l'authentification admin fonctionnent dans le navigateur. Pour une mise en ligne publique à grande échelle, connectez ce site à une API backend (Node.js/Express, Python/FastAPI ou Firebase/Supabase) afin de valider les identifiants admin côté serveur et stocker les annonces et statistiques dans une base de données sécurisée.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification toast discrète -->
+  <div id="toastBanner" class="fixed bottom-4 right-4 z-50 hidden max-w-sm bg-stone-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-lg border border-stone-700">
+    <span id="toastMessage"></span>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_ADS_KEY = 'expat_thies_ads_v2';
+      const STORAGE_ACCOUNT_KEY = 'expat_thies_account_v1';
+      const STORAGE_TRAFFIC_KEY = 'expat_thies_traffic_v1';
+      const STORAGE_ADMIN_CREDS_KEY = 'expat_thies_admin_creds_v1';
+      const ADMIN_MAX_ATTEMPTS = 4;
+      const ADMIN_LOCKOUT_MS = 2 * 60 * 1000;
+
+      let adminFailedAttempts = 0;
+      let adminLockedUntil = 0;
+      let adminSessionTimeout = null;
+      const ADMIN_SESSION_MS = 15 * 60 * 1000;
+
+      const CATEGORIES = [
+        'Toutes',
+        'Véhicules',
+        'Immobilier',
+        'High-Tech & Téléphones',
+        'Électroménager',
+        'Mode & Accessoires',
+        'Agroalimentaire',
+        'Beauté & Santé',
+        'BTP & Matériaux',
+        'Bébé & Enfant',
+        'Emploi & Services',
+        'Divers'
+      ];
+
+      function createDefaultTraffic() {
+        return {
+          visits: 0,
+          adClicks: 0,
+          searches: 0,
+          logs: []
+        };
+      }
+
+      let ads = loadAds();
+      let currentAccount = loadAccount();
+      let adminCreds = loadAdminCreds();
+      let traffic = loadTraffic();
+      let isAdminAuthenticated = false;
+
+      let state = {
+        search: '',
+        category: '',
+        maxPrice: null,
+        sort: 'newest'
+      };
+
+      // Références DOM
+      const adsGrid = document.getElementById('adsGrid');
+      const emptyState = document.getElementById('emptyState');
+      const resultsTitle = document.getElementById('resultsTitle');
+      const resultsCount = document.getElementById('resultsCount');
+      const categoryPills = document.getElementById('categoryPills');
+      const searchFilterForm = document.getElementById('searchFilterForm');
+      const searchInput = document.getElementById('searchInput');
+      const categorySelect = document.getElementById('categorySelect');
+      const maxPriceInput = document.getElementById('maxPriceInput');
+      const sortSelect = document.getElementById('sortSelect');
+      const clearFiltersBtn = document.getElementById('clearFiltersBtn');
+
+      const accountBtn = document.getElementById('accountBtn');
+      const accountBtnLabel = document.getElementById('accountBtnLabel');
+      const accountModal = document.getElementById('accountModal');
+      const accountForm = document.getElementById('accountForm');
+      const accountLoggedInView = document.getElementById('accountLoggedInView');
+      const accountErrorBox = document.getElementById('accountErrorBox');
+
+      const postModal = document.getElementById('postModal');
+      const postAdForm = document.getElementById('postAdForm');
+      const formErrorBox = document.getElementById('formErrorBox');
+      const detailModal = document.getElementById('detailModal');
+      const detailModalContent = document.getElementById('detailModalContent');
+
+      const secretAdminTrigger = document.getElementById('secretAdminTrigger');
+      const adminModal = document.getElementById('adminModal');
+      const adminLoginForm = document.getElementById('adminLoginForm');
+      const adminDashboard = document.getElementById('adminDashboard');
+      const adminLoginError = document.getElementById('adminLoginError');
+
+      let toastTimeout = null;
+
+      function showToast(message) {
+        const banner = document.getElementById('toastBanner');
+        const msg = document.getElementById('toastMessage');
+        msg.textContent = message;
+        banner.classList.remove('hidden');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          banner.classList.add('hidden');
+        }, 3400);
+      }
+
+      function loadAds() {
+        try {
+          const raw = localStorage.getItem(STORAGE_ADS_KEY);
+          return raw ? JSON.parse(raw) : [];
+        } catch (err) {
+          console.error('Erreur lecture annonces:', err);
+          return [];
+        }
+      }
+
+      function saveAds(list) {
+        try {
+          localStorage.setItem(STORAGE_ADS_KEY, JSON.stringify(list));
+        } catch (err) {
+          console.error('Erreur sauvegarde annonces:', err);
+        }
+      }
+
+      function loadAccount() {
+        try {
+          const raw = localStorage.getItem(STORAGE_ACCOUNT_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (err) {
+          console.error('Erreur lecture compte:', err);
+          return null;
+        }
+      }
+
+      function saveAccount(acc) {
+        try {
+          if (acc) {
+            localStorage.setItem(STORAGE_ACCOUNT_KEY, JSON.stringify(acc));
+          } else {
+            localStorage.removeItem(STORAGE_ACCOUNT_KEY);
+          }
+        } catch (err) {
+          console.error('Erreur sauvegarde compte:', err);
+        }
+      }
+
+      function loadAdminCreds() {
+        try {
+          const raw = localStorage.getItem(STORAGE_ADMIN_CREDS_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (err) {
+          console.error('Erreur lecture identifiants admin:', err);
+        }
+        return {
+          username: 'Gocheikh',
+          password: 'Boon051Fear644'
+        };
+      }
+
+      function saveAdminCreds(creds) {
+        try {
+          localStorage.setItem(STORAGE_ADMIN_CREDS_KEY, JSON.stringify(creds));
+        } catch (err) {
+          console.error('Erreur sauvegarde identifiants admin:', err);
+        }
+      }
+
+      async function hashSecret(plainText) {
+        try {
+          if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+            const data = new TextEncoder().encode(String(plainText));
+            const digest = await window.crypto.subtle.digest('SHA-256', data);
+            return Array.from(new Uint8Array(digest))
+              .map((b) => b.toString(16).padStart(2, '0'))
+              .join('');
+          }
+        } catch (err) {
+          console.error('Erreur hachage SHA-256:', err);
+        }
+        return 'fallback:' + String(plainText);
+      }
+
+      function scheduleAdminAutoLogout() {
+        clearTimeout(adminSessionTimeout);
+        adminSessionTimeout = setTimeout(() => {
+          if (isAdminAuthenticated) {
+            isAdminAuthenticated = false;
+            closeAdminModal();
+            showToast('Session administrateur expirée par sécurité.');
+          }
+        }, ADMIN_SESSION_MS);
+      }
+
+      function loadTraffic() {
+        try {
+          const raw = localStorage.getItem(STORAGE_TRAFFIC_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return {
+              visits: Number(parsed.visits) || 0,
+              adClicks: Number(parsed.adClicks) || 0,
+              searches: Number(parsed.searches) || 0,
+              logs: Array.isArray(parsed.logs) ? parsed.logs : []
+            };
+          }
+        } catch (err) {
+          console.error('Erreur lecture trafic:', err);
+        }
+        return createDefaultTraffic();
+      }
+
+      function saveTraffic() {
+        try {
+          localStorage.setItem(STORAGE_TRAFFIC_KEY, JSON.stringify(traffic));
+        } catch (err) {
+          console.error('Erreur sauvegarde trafic:', err);
+        }
+      }
+
+      function recordTrafficEvent(type, detail) {
+        const now = new Date();
+        const timeLabel = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        if (type === 'visit') traffic.visits += 1;
+        if (type === 'click') traffic.adClicks += 1;
+        if (type === 'search') traffic.searches += 1;
+
+        traffic.logs.unshift({
+          id: 'evt-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          time: timeLabel,
+          type,
+          detail
+        });
+        if (traffic.logs.length > 60) {
+          traffic.logs = traffic.logs.slice(0, 60);
+        }
+        saveTraffic();
+        if (isAdminAuthenticated && !adminModal.classList.contains('hidden')) {
+          renderAdminDashboard();
+        }
+      }
+
+      function formatFCFA(amount) {
+        const num = Number(amount) || 0;
+        return num.toLocaleString('fr-FR') + ' FCFA';
+      }
+
+      function escapeHTML(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function getPaymentBadgeClasses(method) {
+        if (method === 'Wave') {
+          return 'bg-sky-50 text-sky-800 border-sky-200';
+        }
+        if (method === 'Orange Money') {
+          return 'bg-amber-50 text-amber-800 border-amber-200';
+        }
+        return 'bg-pine-50 text-pine-800 border-pine-200';
+      }
+
+      function updateAccountUI() {
+        if (currentAccount && currentAccount.name) {
+          accountBtnLabel.textContent = currentAccount.name;
+          accountBtn.classList.add('border-pine-300', 'bg-pine-50/70');
+        } else {
+          accountBtnLabel.textContent = 'Mon compte';
+          accountBtn.classList.remove('border-pine-300', 'bg-pine-50/70');
+        }
+      }
+
+      function openAccountModal() {
+        accountErrorBox.classList.add('hidden');
+        if (currentAccount && currentAccount.name) {
+          accountLoggedInView.classList.remove('hidden');
+          accountForm.classList.add('hidden');
+          document.getElementById('activeAccountName').textContent = currentAccount.name;
+          document.getElementById('activeAccountPhone').textContent = 'Tél : ' + currentAccount.phone;
+          document.getElementById('activeAccountPayment').textContent =
+            'Paiement préféré : ' + (currentAccount.defaultPayment || 'Wave');
+        } else {
+          accountLoggedInView.classList.add('hidden');
+          accountForm.classList.remove('hidden');
+        }
+        accountModal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeAccountModal() {
+        accountModal.classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+
+      function openPostModal() {
+        if (!currentAccount || !currentAccount.name) {
+          showToast('Veuillez créer ou activer votre compte vendeur avant de publier.');
+          openAccountModal();
+          return;
+        }
+        formErrorBox.classList.add('hidden');
+        const sellerInput = document.getElementById('adSeller');
+        const phoneInput = document.getElementById('adPhone');
+        const paymentSelect = document.getElementById('adPaymentMethod');
+
+        if (!sellerInput.value) sellerInput.value = currentAccount.name;
+        if (!phoneInput.value) phoneInput.value = currentAccount.phone || '';
+        if (currentAccount.defaultPayment) {
+          paymentSelect.value = currentAccount.defaultPayment;
+        }
+        postModal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        document.getElementById('adTitle').focus();
+      }
+
+      function closePostModal() {
+        postModal.classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+
+      function renderCategoryPills() {
+        categoryPills.innerHTML = CATEGORIES.map((cat) => {
+          const isSelected = (cat === 'Toutes' && !state.category) || state.category === cat;
+          const activeClasses = isSelected
+            ? 'bg-terracotta-600 text-white border-terracotta-600 shadow-xs'
+            : 'bg-white text-stone-700 border-stone-200 hover:border-terracotta-300 hover:text-terracotta-700';
+          return `
+            <button
+              type="button"
+              data-category-pill="${escapeHTML(cat)}"
+              class="px-3.5 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap transition-colors cursor-pointer ${activeClasses}"
+            >
+              ${escapeHTML(cat)}
+            </button>
+          `;
+        }).join('');
+
+        categoryPills.querySelectorAll('[data-category-pill]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const chosen = btn.getAttribute('data-category-pill');
+            state.category = chosen === 'Toutes' ? '' : chosen;
+            categorySelect.value = state.category;
+            renderCategoryPills();
+            renderAds();
+          });
+        });
+      }
+
+      function getFilteredAds() {
+        const query = state.search.trim().toLowerCase();
+        const filtered = ads.filter((ad) => {
+          const matchesQuery =
+            !query ||
+            (ad.title && ad.title.toLowerCase().includes(query)) ||
+            (ad.description && ad.description.toLowerCase().includes(query)) ||
+            (ad.category && ad.category.toLowerCase().includes(query)) ||
+            (ad.paymentMethod && ad.paymentMethod.toLowerCase().includes(query));
+
+          const matchesCategory = !state.category || ad.category === state.category;
+          const matchesPrice =
+            state.maxPrice === null || Number.isNaN(state.maxPrice) || Number(ad.price) <= state.maxPrice;
+
+          return matchesQuery && matchesCategory && matchesPrice;
+        });
+
+        filtered.sort((a, b) => {
+          if (state.sort === 'price-asc') return Number(a.price) - Number(b.price);
+          if (state.sort === 'price-desc') return Number(b.price) - Number(a.price);
+          return (b.timestamp || 0) - (a.timestamp || 0);
+        });
+
+        return filtered;
+      }
+
+      function renderAds() {
+        const list = getFilteredAds();
+
+        resultsTitle.textContent = state.category
+          ? `${state.category} à Thiès`
+          : 'Annonces à Thiès';
+
+        resultsCount.textContent =
+          list.length === 0
+            ? '0 annonce trouvée'
+            : list.length === 1
+            ? '1 annonce disponible à Thiès'
+            : `${list.length} annonces disponibles à Thiès`;
+
+        if (list.length === 0) {
+          adsGrid.innerHTML = '';
+          emptyState.classList.remove('hidden');
+          const hasFilter = Boolean(state.search || state.category || state.maxPrice !== null);
+          document.getElementById('emptyStateTitle').textContent = hasFilter
+            ? 'Aucune annonce ne correspond à vos filtres'
+            : 'Aucune annonce publiée pour le moment';
+          document.getElementById('emptyStateDesc').textContent = hasFilter
+            ? 'Essayez un autre mot-clé, une autre catégorie ou réinitialisez vos filtres.'
+            : 'Connectez-vous ou créez votre compte vendeur pour publier votre première annonce à Thiès.';
+          return;
+        }
+
+        emptyState.classList.add('hidden');
+        adsGrid.innerHTML = list.map((ad) => {
+          const paymentStyle = getPaymentBadgeClasses(ad.paymentMethod);
+          return `
+            <article
+              data-ad-id="${escapeHTML(ad.id)}"
+              class="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs hover:shadow-md hover:border-terracotta-300 transition-all flex flex-col cursor-pointer group"
+            >
+              <div class="relative aspect-[16/10] bg-stone-100 overflow-hidden">
+                <img
+                  src="${escapeHTML(ad.image || 'https://placehold.co/600x400/ffedd5/9a3412?text=Expat+Thies')}"
+                  alt="${escapeHTML(ad.title)}"
+                  onerror="this.onerror=null;this.src='https://placehold.co/600x400/ffedd5/9a3412?text=Expat+Thies';"
+                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+                <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/95 text-stone-800 shadow-xs">
+                  ${escapeHTML(ad.category)}
+                </span>
+                ${
+                  ad.badge
+                    ? `<span class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-terracotta-600 text-white shadow-xs">${escapeHTML(ad.badge)}</span>`
+                    : ''
+                }
+              </div>
+
+              <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+                <div>
+                  <div class="text-base sm:text-lg font-extrabold text-terracotta-700">
+                    ${formatFCFA(ad.price)}
+                  </div>
+                  <h3 class="text-sm sm:text-base font-bold text-stone-900 line-clamp-1 mt-0.5 group-hover:text-terracotta-600 transition-colors">
+                    ${escapeHTML(ad.title)}
+                  </h3>
+                  <p class="text-xs text-stone-500 line-clamp-2 mt-1">
+                    ${escapeHTML(ad.description)}
+                  </p>
+                </div>
+
+                <div class="pt-2.5 border-t border-stone-100 flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+                  <span class="px-2 py-0.5 rounded-md border font-semibold ${paymentStyle}">
+                    ${escapeHTML(ad.paymentMethod || 'Espèces direct')}
+                  </span>
+                  <span class="text-stone-400 font-medium">${escapeHTML(ad.date || 'Aujourd\'hui')}</span>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        adsGrid.querySelectorAll('[data-ad-id]').forEach((card) => {
+          card.addEventListener('click', () => {
+            openDetailModal(card.getAttribute('data-ad-id'));
+          });
+        });
+      }
+
+      function openDetailModal(adId) {
+        const ad = ads.find((item) => item.id === adId);
+        if (!ad) return;
+
+        recordTrafficEvent('click', `Consultation annonce : "${ad.title}" (${formatFCFA(ad.price)})`);
+
+        const cleanPhone = String(ad.phone || '').replace(/\D+/g, '');
+        const whatsappNumber = cleanPhone.startsWith('221') ? cleanPhone : '221' + cleanPhone;
+        const paymentStyle = getPaymentBadgeClasses(ad.paymentMethod);
+
+        detailModalContent.innerHTML = `
+          <div class="relative aspect-[16/9] max-h-72 w-full bg-stone-100 overflow-hidden">
+            <img
+              src="${escapeHTML(ad.image || 'https://placehold.co/800x450/ffedd5/9a3412?text=Expat+Thies')}"
+              alt="${escapeHTML(ad.title)}"
+              onerror="this.onerror=null;this.src='https://placehold.co/800x450/ffedd5/9a3412?text=Expat+Thies';"
+              class="w-full h-full object-cover"
+            />
+            <button
+              type="button"
+              id="closeDetailModalBtn"
+              class="absolute top-3 right-3 w-9 h-9 rounded-full bg-stone-900/80 hover:bg-stone-900 text-white flex items-center justify-center font-bold cursor-pointer"
+              aria-label="Fermer les détails"
+            >
+              ✕
+            </button>
+          </div>
+
+          <div class="p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-stone-100 text-stone-800">
+                  ${escapeHTML(ad.category)}
+                </span>
+                <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-stone-100 text-stone-600">
+                  État : ${escapeHTML(ad.condition || 'Bon état')}
+                </span>
+                <span class="px-2.5 py-1 rounded-lg text-xs font-bold border ${paymentStyle}">
+                  Paiement exigé : ${escapeHTML(ad.paymentMethod || 'Espèces direct')}
+                </span>
+              </div>
+              <span class="text-xs text-stone-400">${escapeHTML(ad.date || '')}</span>
+            </div>
+
+            <div>
+              <div class="text-2xl font-extrabold text-terracotta-700">${formatFCFA(ad.price)}</div>
+              <h3 class="text-xl font-bold text-stone-900 mt-1">${escapeHTML(ad.title)}</h3>
+            </div>
+
+            <p class="text-sm text-stone-700 leading-relaxed whitespace-pre-line">
+              ${escapeHTML(ad.description)}
+            </p>
+
+            <div class="p-3.5 rounded-xl bg-stone-50 border border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-semibold text-stone-500">Vendeur à Thiès</div>
+                <div class="text-sm font-bold text-stone-900">${escapeHTML(ad.seller)} • ${escapeHTML(ad.phone)}</div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                ${
+                  currentAccount && currentAccount.name && ad.seller === currentAccount.name
+                    ? `<button type="button" id="editMyAdBtn" class="px-3.5 py-2 rounded-xl bg-terracotta-600 hover:bg-terracotta-700 text-white text-xs font-bold cursor-pointer">Modifier</button>`
+                    : ''
+                }
+                ${
+                  cleanPhone
+                    ? `<a href="tel:${escapeHTML(cleanPhone)}" class="px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold">Appeler</a>`
+                    : ''
+                }
+                ${
+                  cleanPhone
+                    ? `<a href="https://wa.me/${escapeHTML(whatsappNumber)}?text=${encodeURIComponent('Bonjour ' + ad.seller + ', je suis intéressé par votre annonce sur Expat Thiès : ' + ad.title)}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-pine-700 hover:bg-pine-800 text-white text-xs font-bold">WhatsApp</a>`
+                    : ''
+                }
+              </div>
+            </div>
+          </div>
+        `;
+
+        detailModal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+
+        document.getElementById('closeDetailModalBtn').addEventListener('click', closeDetailModal);
+
+        const editMyAdBtn = document.getElementById('editMyAdBtn');
+        if (editMyAdBtn) {
+          editMyAdBtn.addEventListener('click', () => {
+            const nextTitle = prompt('Nouveau titre de l\'annonce :', ad.title);
+            if (nextTitle === null) return;
+            const nextPriceRaw = prompt('Nouveau prix en FCFA :', String(ad.price));
+            if (nextPriceRaw === null) return;
+            const nextPrice = parseFloat(nextPriceRaw);
+            const nextPayment = prompt('Mode de paiement exigé (Wave, Orange Money ou Espèces direct) :', ad.paymentMethod || 'Wave');
+            if (nextPayment === null) return;
+            const nextDesc = prompt('Nouvelle description :', ad.description);
+            if (nextDesc === null) return;
+
+            const trimmedTitle = nextTitle.trim();
+            const trimmedDesc = nextDesc.trim();
+            const validPayments = ['Wave', 'Orange Money', 'Espèces direct'];
+            const chosenPayment = validPayments.includes(nextPayment.trim())
+              ? nextPayment.trim()
+              : (ad.paymentMethod || 'Espèces direct');
+
+            if (!trimmedTitle || Number.isNaN(nextPrice) || nextPrice < 0 || !trimmedDesc) {
+              showToast('Modification annulée : vérifiez le titre, le prix et la description.');
+              return;
+            }
+
+            ad.title = trimmedTitle;
+            ad.price = nextPrice;
+            ad.paymentMethod = chosenPayment;
+            ad.description = trimmedDesc;
+            ad.date = 'Modifiée';
+            saveAds(ads);
+            recordTrafficEvent('publish', `Annonce modifiée par ${ad.seller} : "${ad.title}" (${ad.paymentMethod})`);
+            renderAds();
+            openDetailModal(ad.id);
+            showToast('Votre annonce a été mise à jour.');
+          });
+        }
+      }
+
+      function closeDetailModal() {
+        detailModal.classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+
+      // Événements recherche et filtres
+      searchFilterForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.search = searchInput.value;
+        state.category = categorySelect.value;
+        const maxVal = parseFloat(maxPriceInput.value);
+        state.maxPrice = Number.isNaN(maxVal) ? null : maxVal;
+        const summary = [
+          state.search ? `mot-clé "${state.search}"` : '',
+          state.category ? `catégorie ${state.category}` : '',
+          state.maxPrice !== null ? `budget max ${formatFCFA(state.maxPrice)}` : ''
+        ].filter(Boolean).join(', ') || 'tous critères';
+        recordTrafficEvent('search', `Recherche (${summary})`);
+        renderCategoryPills();
+        renderAds();
+      });
+
+      categorySelect.addEventListener('change', () => {
+        state.category = categorySelect.value;
+        renderCategoryPills();
+        renderAds();
+      });
+
+      sortSelect.addEventListener('change', () => {
+        state.sort = sortSelect.value;
+        renderAds();
+      });
+
+      function resetAllFilters() {
+        state = { search: '', category: '', maxPrice: null, sort: 'newest' };
+        searchInput.value = '';
+        categorySelect.value = '';
+        maxPriceInput.value = '';
+        sortSelect.value = 'newest';
+        renderCategoryPills();
+        renderAds();
+      }
+
+      clearFiltersBtn.addEventListener('click', resetAllFilters);
+      document.getElementById('emptyResetBtn').addEventListener('click', resetAllFilters);
+      document.getElementById('resetHomeLink').addEventListener('click', (e) => {
+        e.preventDefault();
+        resetAllFilters();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      // Événements compte vendeur
+      accountBtn.addEventListener('click', openAccountModal);
+      document.getElementById('closeAccountModalBtn').addEventListener('click', closeAccountModal);
+      document.getElementById('cancelAccountModalBtn').addEventListener('click', closeAccountModal);
+
+      accountForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('accName').value.trim();
+        const phone = document.getElementById('accPhone').value.trim();
+        const password = document.getElementById('accPassword').value;
+        const defaultPayment = document.getElementById('accDefaultPayment').value;
+
+        if (!name || !phone || password.length < 4) {
+          accountErrorBox.textContent = 'Renseignez votre nom, votre téléphone et un mot de passe d\'au moins 4 caractères.';
+          accountErrorBox.classList.remove('hidden');
+          return;
+        }
+
+        currentAccount = { name, phone, defaultPayment };
+        saveAccount(currentAccount);
+        updateAccountUI();
+        accountForm.reset();
+        closeAccountModal();
+        showToast(`Compte activé pour ${name} (${defaultPayment}).`);
+        openPostModal();
+      });
+
+      document.getElementById('logoutAccountBtn').addEventListener('click', () => {
+        currentAccount = null;
+      postAdForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!currentAccount || !currentAccount.name) {
+          closePostModal();
+          openAccountModal();
+          return;
+        }
+
+        const title = document.getElementById('adTitle').value.trim();
+        const category = document.getElementById('adCategory').value;
+        const price = parseFloat(document.getElementById('adPrice').value);
+        const condition = document.getElementById('adCondition').value;
+        const badge = document.getElementById('adBadge').value;
+        const paymentMethod = document.getElementById('adPaymentMethod').value;
+        const seller = document.getElementById('adSeller').value.trim();
+        const phone = document.getElementById('adPhone').value.trim();
+        const description = document.getElementById('adDescription').value.trim();
+        const photoFileInput = document.getElementById('adPhotoFile');
+        const photoFile = photoFileInput && photoFileInput.files ? photoFileInput.files[0] : null;
+
+        if (!title || Number.isNaN(price) || price < 0 || !seller || !phone || !paymentMethod || !description) {
+          formErrorBox.textContent = 'Veuillez remplir tous les champs obligatoires avec un prix valide.';
+          formErrorBox.classList.remove('hidden');
+          return;
+        }
+
+        let imageUrl = `https://placehold.co/600x400/ffedd5/9a3412?text=${encodeURIComponent('Expat Thies')}`;
+        if (photoFile) {
+          try {
+            imageUrl = await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(String(reader.result));
+              reader.onerror = () => reject(new Error('Lecture image impossible'));
+              reader.readAsDataURL(photoFile);
+            });
+          } catch (err) {
+            console.error('Erreur chargement photo:', err);
+            showToast('Photo non chargée, image par défaut utilisée.');
+          }
+        }
+
+        const newAd = {
+          id: 'thies-' + Date.now(),
+          title,
+          category,
+          price,
+          condition,
+          badge,
+          paymentMethod,
+          date: 'À l\'instant',
+          timestamp: Date.now(),
+          seller,
+          phone,
+          image: imageUrl,
+          description
+        };
+
+        ads.unshift(newAd);
+        saveAds(ads);
+        recordTrafficEvent('publish', `Nouvelle annonce publiée par ${seller} : "${title}" (${paymentMethod})`);
+        postAdForm.reset();
+        closePostModal();
+        renderAds();
+        showToast('Votre annonce a bien été publiée sur Expat Thiès !');
+      });
+
+      // Logique Espace Administrateur
+      function renderAdminDashboard() {
+        document.getElementById('adminCurrentUserLabel').textContent = adminCreds.username;
+        document.getElementById('statVisits').textContent = String(traffic.visits);
+        document.getElementById('statAds').textContent = String(ads.length);
+        document.getElementById('statAdClicks').textContent = String(traffic.adClicks);
+        document.getElementById('statSearches').textContent = String(traffic.searches);
+
+        const waveCount = ads.filter((a) => a.paymentMethod === 'Wave').length;
+        const omCount = ads.filter((a) => a.paymentMethod === 'Orange Money').length;
+        const cashCount = ads.filter((a) => !a.paymentMethod || a.paymentMethod === 'Espèces direct').length;
+
+        document.getElementById('paymentBreakdownBox').innerHTML = `
+          <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 font-semibold">
+            Wave : <span class="font-extrabold">${waveCount}</span> annonce(s)
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-semibold">
+            Orange Money : <span class="font-extrabold">${omCount}</span> annonce(s)
+          </div>
+          <div class="p-3 rounded-xl bg-pine-50 border border-pine-200 text-pine-900 font-semibold">
+            Espèces direct : <span class="font-extrabold">${cashCount}</span> annonce(s)
+          </div>
+        `;
+
+        const logContainer = document.getElementById('trafficLogList');
+        if (!traffic.logs || traffic.logs.length === 0) {
+          logContainer.innerHTML = `<div class="p-4 text-stone-500">Aucune activité enregistrée pour l'instant.</div>`;
+        } else {
+          const typeBadges = {
+            visit: { label: 'Visite', cls: 'bg-stone-100 text-stone-700' },
+            click: { label: 'Clic', cls: 'bg-pine-50 text-pine-700' },
+            search: { label: 'Recherche', cls: 'bg-sky-50 text-sky-700' },
+            publish: { label: 'Publication', cls: 'bg-terracotta-50 text-terracotta-700' },
+            moderation: { label: 'Modération', cls: 'bg-red-50 text-red-700' }
+          };
+          logContainer.innerHTML = traffic.logs.map((item) => {
+            const badge = typeBadges[item.type] || { label: 'Activité', cls: 'bg-stone-100 text-stone-700' };
+            return `
+              <div class="px-4 py-2.5 flex items-start justify-between gap-2.5 hover:bg-stone-50/70">
+                <div class="flex items-start gap-2 min-w-0">
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 mt-0.5 ${badge.cls}">${badge.label}</span>
+                  <span class="text-stone-800 leading-snug">${escapeHTML(item.detail)}</span>
+                </div>
+                <span class="text-stone-400 font-medium shrink-0">${escapeHTML(item.time)}</span>
+              </div>
+            `;
+          }).join('');
+        }
+
+        const adsContainer = document.getElementById('adminAdsList');
+        if (ads.length === 0) {
+          adsContainer.innerHTML = `<div class="p-3.5 text-stone-500">Aucune annonce à modérer.</div>`;
+        } else {
+          adsContainer.innerHTML = ads.map((ad) => `
+            <div class="px-3.5 py-2.5 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="font-bold text-stone-900 truncate">${escapeHTML(ad.title)}</div>
+                <div class="text-stone-500 truncate">${escapeHTML(ad.category)} • ${formatFCFA(ad.price)} • ${escapeHTML(ad.seller)} (${escapeHTML(ad.paymentMethod || 'Espèces direct')})</div>
+              </div>
+              <button
+                type="button"
+                data-delete-ad="${escapeHTML(ad.id)}"
+                class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-semibold shrink-0 cursor-pointer"
+              >
+                Supprimer
+              </button>
+            </div>
+          `).join('');
+
+          adsContainer.querySelectorAll('[data-delete-ad]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const targetId = btn.getAttribute('data-delete-ad');
+              ads = ads.filter((item) => item.id !== targetId);
+              saveAds(ads);
+              recordTrafficEvent('moderation', `Annonce supprimée par l'admin (ID ${targetId})`);
+              renderAds();
+              renderAdminDashboard();
+              showToast('Annonce supprimée.');
+            });
+          });
+        }
+
+        document.getElementById('newAdminUser').value = adminCreds.username;
+        document.getElementById('newAdminPass').value = '';
+      }
+
+      function openAdminModal() {
+        adminLoginError.classList.add('hidden');
+        if (isAdminAuthenticated) {
+          scheduleAdminAutoLogout();
+          adminLoginForm.classList.add('hidden');
+          adminDashboard.classList.remove('hidden');
+          renderAdminDashboard();
+        } else {
+          adminDashboard.classList.add('hidden');
+          adminLoginForm.classList.remove('hidden');
+          document.getElementById('adminUserInput').value = '';
+          document.getElementById('adminPassInput').value = '';
+        }
+        adminModal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeAdminModal() {
+        adminModal.classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+
+      secretAdminTrigger.addEventListener('click', openAdminModal);
+      document.getElementById('closeAdminModalBtn').addEventListener('click', closeAdminModal);
+      document.getElementById('cancelAdminLoginBtn').addEventListener('click', closeAdminModal);
+
+      adminLoginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const now = Date.now();
+        if (now < adminLockedUntil) {
+          const remainingSec = Math.ceil((adminLockedUntil - now) / 1000);
+      function triggerFileDownload(filename, content, mimeType) {
+        try {
+          const blob = new Blob([content], { type: mimeType });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = filename;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (err) {
+          console.error('Erreur export fichier:', err);
+          showToast('Impossible de télécharger le fichier.');
+        }
+      }
+
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        const payload = JSON.stringify({ exportedAt: new Date().toISOString(), ads, traffic }, null, 2);
+        triggerFileDownload('expat-thies-sauvegarde.json', payload, 'application/json;charset=utf-8');
+        showToast('Export JSON téléchargé.');
+      });
+
+      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        const headers = ['id', 'titre', 'categorie', 'prix_fcfa', 'etat', 'paiement_exige', 'vendeur', 'telephone', 'date'];
+        const rows = ads.map((ad) => [
+          ad.id,
+          ad.title,
+          ad.category,
+          ad.price,
+          ad.condition || '',
+          ad.paymentMethod || 'Espèces direct',
+          ad.seller,
+          ad.phone,
+          ad.date || ''
+        ].map((val) => `"${String(val || '').replace(/"/g, '""')}"`).join(','));
+        const csvContent = [headers.join(','), ...rows].join('\n');
+        triggerFileDownload('expat-thies-annonces.csv', csvContent, 'text/csv;charset=utf-8');
+        showToast('Export CSV téléchargé.');
+      });
+
+      document.getElementById('resetTrafficBtn').addEventListener('click', () => {
+        traffic = createDefaultTraffic();
+        saveTraffic();
+        renderAdminDashboard();
+        showToast('Statistiques de trafic réinitialisées.');
+      });
+
+      document.getElementById('adminCredentialsForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const nextUser = document.getElementById('newAdminUser').value.trim();
+        const nextPass = document.getElementById('newAdminPass').value;
+        if (!nextUser || nextPass.length < 6) {
+          showToast('Saisissez un identifiant et un mot de passe d\'au moins 6 caractères.');
+          return;
+        }
+        const nextPassHash = await hashSecret(nextPass);
+        adminCreds = { username: nextUser, passwordHash: nextPassHash };
+        saveAdminCreds(adminCreds);
+        renderAdminDashboard();
+        showToast('Vos identifiants administrateur ont été mis à jour avec hachage SHA-256.');
+      });
+
+      // Fermeture des modales au clic sur l'arrière-plan ou Échap
+      [accountModal, postModal, detailModal, adminModal].forEach((modal) => {
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) {
+            modal.classList.add('hidden');
+            document.body.style.overflow = '';
+          }
+        });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'a') {
+          e.preventDefault();
+          openAdminModal();
+          return;
+        }
+        if (e.key === 'Escape') {
+          closeAccountModal();
+          closePostModal();
+          closeDetailModal();
+          closeAdminModal();
+        }
+      });
+
+      // Initialisation
+      recordTrafficEvent('visit', 'Ouverture de la plateforme Expat Thiès');
+      updateAccountUI();
+      renderCategoryPills();
+      renderAds();
+    })();
+  </script>
+</body>
+</html>
