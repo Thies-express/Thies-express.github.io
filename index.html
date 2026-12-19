@@ -95,7 +95,7 @@
           <svg class="w-4 h-4 text-terracotta-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
           </svg>
-          <span id="accountBtnLabel" class="truncate max-w-[110px] sm:max-w-[160px]">Mon compte</span>
+          <span id="accountBtnLabel" class="truncate max-w-[110px] sm:max-w-[160px]">Créer un compte</span>
         </button>
 
         <button
@@ -294,6 +294,11 @@
         </button>
       </div>
 
+      <div id="accountTabsBar" class="px-5 pt-4 flex gap-2">
+        <button type="button" id="accountTabSignupBtn" class="flex-1 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-stone-900 text-white cursor-pointer">Créer un compte</button>
+        <button type="button" id="accountTabLoginBtn" class="flex-1 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-stone-100 text-stone-600 cursor-pointer">Se connecter</button>
+      </div>
+
       <div id="accountLoggedInView" class="hidden p-5 space-y-4">
         <div class="p-4 rounded-xl bg-pine-50 border border-pine-200">
           <div class="text-xs font-bold uppercase tracking-wider text-pine-700">Compte actif</div>
@@ -385,6 +390,48 @@
             class="px-4 py-2.5 rounded-xl bg-terracotta-600 hover:bg-terracotta-700 text-white text-sm font-bold cursor-pointer"
           >
             Créer et activer le compte
+          </button>
+        </div>
+      </form>
+
+      <form id="loginForm" class="hidden p-5 space-y-3.5">
+        <div id="loginErrorBox" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium"></div>
+
+        <div>
+          <label for="loginPhone" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Téléphone / WhatsApp *</label>
+          <input
+            id="loginPhone"
+            type="tel"
+            required
+            placeholder="Ex: 77 123 45 67"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-terracotta-500"
+          />
+        </div>
+
+        <div>
+          <label for="loginPassword" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Mot de passe *</label>
+          <input
+            id="loginPassword"
+            type="password"
+            required
+            placeholder="Votre mot de passe"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-terracotta-500"
+          />
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            id="cancelLoginBtn"
+            class="px-4 py-2.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-700 text-sm font-semibold cursor-pointer"
+          >
+            Annuler
+          </button>
+          <button
+            type="submit"
+            class="px-4 py-2.5 rounded-xl bg-terracotta-600 hover:bg-terracotta-700 text-white text-sm font-bold cursor-pointer"
+          >
+            Se connecter
           </button>
         </div>
       </form>
@@ -802,6 +849,7 @@
     (function () {
       const STORAGE_ADS_KEY = 'expat_thies_ads_v2';
       const STORAGE_ACCOUNT_KEY = 'expat_thies_account_v1';
+      const STORAGE_USERS_KEY = 'expat_thies_users_v1';
       const STORAGE_TRAFFIC_KEY = 'expat_thies_traffic_v1';
       const STORAGE_ADMIN_CREDS_KEY = 'expat_thies_admin_creds_v1';
       const ADMIN_MAX_ATTEMPTS = 4;
@@ -909,6 +957,28 @@
           localStorage.setItem(STORAGE_ADS_KEY, JSON.stringify(list));
         } catch (err) {
           console.error('Erreur sauvegarde annonces:', err);
+        }
+      }
+
+      function normalizePhoneKey(phone) {
+        return String(phone || '').replace(/\D/g, '');
+      }
+
+      function loadUsers() {
+        try {
+          const raw = localStorage.getItem(STORAGE_USERS_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch (err) {
+          console.error('Erreur lecture comptes:', err);
+          return {};
+        }
+      }
+
+      function saveUsersDirectory(users) {
+        try {
+          localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(users));
+        } catch (err) {
+          console.error('Erreur sauvegarde comptes:', err);
         }
       }
 
@@ -1058,7 +1128,7 @@
           accountBtnLabel.textContent = currentAccount.name;
           accountBtn.classList.add('border-pine-300', 'bg-pine-50/70');
         } else {
-          accountBtnLabel.textContent = 'Mon compte';
+          accountBtnLabel.textContent = 'Créer un compte';
           accountBtn.classList.remove('border-pine-300', 'bg-pine-50/70');
         }
       }
@@ -1068,13 +1138,15 @@
         if (currentAccount && currentAccount.name) {
           accountLoggedInView.classList.remove('hidden');
           accountForm.classList.add('hidden');
+          document.getElementById('accountTabsBar').classList.add('hidden');
           document.getElementById('activeAccountName').textContent = currentAccount.name;
           document.getElementById('activeAccountPhone').textContent = 'Tél : ' + currentAccount.phone;
           document.getElementById('activeAccountPayment').textContent =
             'Paiement préféré : ' + (currentAccount.defaultPayment || 'Wave');
         } else {
           accountLoggedInView.classList.add('hidden');
-          accountForm.classList.remove('hidden');
+          document.getElementById('accountTabsBar').classList.remove('hidden');
+          setAccountTab('signup');
         }
         accountModal.classList.remove('hidden');
         document.body.style.overflow = 'hidden';
@@ -1423,15 +1495,38 @@
       });
 
       // Événements compte vendeur
+      const loginForm = document.getElementById('loginForm');
+      const accountTabSignupBtn = document.getElementById('accountTabSignupBtn');
+      const accountTabLoginBtn = document.getElementById('accountTabLoginBtn');
+
+      function setAccountTab(tab) {
+        const isSignup = tab === 'signup';
+        accountForm.classList.toggle('hidden', !isSignup);
+        loginForm.classList.toggle('hidden', isSignup);
+        accountTabSignupBtn.classList.toggle('bg-stone-900', isSignup);
+        accountTabSignupBtn.classList.toggle('text-white', isSignup);
+        accountTabSignupBtn.classList.toggle('bg-stone-100', !isSignup);
+        accountTabSignupBtn.classList.toggle('text-stone-600', !isSignup);
+        accountTabLoginBtn.classList.toggle('bg-stone-900', !isSignup);
+        accountTabLoginBtn.classList.toggle('text-white', !isSignup);
+        accountTabLoginBtn.classList.toggle('bg-stone-100', isSignup);
+        accountTabLoginBtn.classList.toggle('text-stone-600', isSignup);
+        accountErrorBox.classList.add('hidden');
+        document.getElementById('loginErrorBox').classList.add('hidden');
+      }
+
       accountBtn.addEventListener('click', openAccountModal);
       document.getElementById('closeAccountModalBtn').addEventListener('click', closeAccountModal);
       document.getElementById('cancelAccountModalBtn').addEventListener('click', closeAccountModal);
+      accountTabSignupBtn.addEventListener('click', () => setAccountTab('signup'));
+      accountTabLoginBtn.addEventListener('click', () => setAccountTab('login'));
+      document.getElementById('cancelLoginBtn').addEventListener('click', closeAccountModal);
 
       // Événements du formulaire de dépôt d'annonce
       document.getElementById('openPostModalBtn').addEventListener('click', openPostModal);
       document.getElementById('closePostModalBtn').addEventListener('click', closePostModal);
 
-      accountForm.addEventListener('submit', (e) => {
+      accountForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const name = document.getElementById('accName').value.trim();
         const phone = document.getElementById('accPhone').value.trim();
@@ -1444,12 +1539,44 @@
           return;
         }
 
+        const users = loadUsers();
+        const phoneKey = normalizePhoneKey(phone);
+        if (users[phoneKey]) {
+          accountErrorBox.textContent = 'Un compte existe déjà avec ce numéro de téléphone. Utilisez l\'onglet « Se connecter ».';
+          accountErrorBox.classList.remove('hidden');
+          return;
+        }
+        users[phoneKey] = { name, phone, passwordHash: await hashSecret(password), defaultPayment };
+        saveUsersDirectory(users);
+
         currentAccount = { name, phone, defaultPayment };
         saveAccount(currentAccount);
         updateAccountUI();
         accountForm.reset();
         closeAccountModal();
         showToast(`Compte activé pour ${name} (${defaultPayment}).`);
+        openPostModal();
+      });
+
+      loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const phone = document.getElementById('loginPhone').value.trim();
+        const password = document.getElementById('loginPassword').value;
+        const loginErrorBox = document.getElementById('loginErrorBox');
+        const users = loadUsers();
+        const user = users[normalizePhoneKey(phone)];
+        const passwordHash = await hashSecret(password);
+        if (!user || (user.passwordHash !== passwordHash && user.password !== password)) {
+          loginErrorBox.textContent = 'Téléphone ou mot de passe incorrect.';
+          loginErrorBox.classList.remove('hidden');
+          return;
+        }
+        currentAccount = { name: user.name, phone: user.phone, defaultPayment: user.defaultPayment };
+        saveAccount(currentAccount);
+        updateAccountUI();
+        loginForm.reset();
+        closeAccountModal();
+        showToast(`Content de vous revoir, ${user.name} !`);
         openPostModal();
       });
 
