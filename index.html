@@ -925,8 +925,17 @@
           </div>
         </div>
 
-        <!-- Vendeurs vérifiés, top vues, quartiers, blocages -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-4">
+        <!-- Vendeurs vérifiés, top vues, quartiers, blocages, utilisateurs -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-5 gap-4">
+          <div class="rounded-2xl border border-stone-200 bg-white overflow-hidden">
+            <div class="px-4 py-3 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
+              <h4 class="text-sm font-bold text-stone-900">👥 Utilisateurs inscrits</h4>
+              <span id="usersListCount" class="text-[11px] font-semibold text-stone-500"></span>
+            </div>
+            <div id="usersListAdmin" class="divide-y divide-stone-100 max-h-48 overflow-y-auto text-xs">
+              <!-- Injecté dynamiquement -->
+            </div>
+          </div>
           <div class="rounded-2xl border border-stone-200 bg-white overflow-hidden">
             <div class="px-4 py-3 bg-stone-50 border-b border-stone-200">
               <h4 class="text-sm font-bold text-stone-900">✓ Vendeurs vérifiés</h4>
@@ -2249,6 +2258,7 @@
         renderTopViewedAds();
         renderDistrictStats();
         renderBlockedUsersAdmin();
+        renderUsersAdmin();
         loadAdminRemoteStats();
 
         const waveCount = ads.filter((a) => a.paymentMethod === 'Wave').length;
@@ -2922,6 +2932,69 @@
         renderAds();
         if (isAdminAuthenticated && !adminModal.classList.contains('hidden')) renderAdminDashboard();
         showToast('Annonce supprimée.');
+      }
+
+      // ===== Admin : liste des utilisateurs inscrits =====
+      async function renderUsersAdmin() {
+        const list = document.getElementById('usersListAdmin');
+        if (!list) return;
+        list.innerHTML = '<div class="p-3.5 text-stone-500">Chargement…</div>';
+        try {
+          const rows = await sbSelect('accounts', 'select=phone_key,name,phone,default_payment,created_at&order=created_at.desc&limit=500');
+          const countEl = document.getElementById('usersListCount');
+          if (countEl) countEl.textContent = rows.length + ' compte(s)';
+          if (!rows.length) {
+            list.innerHTML = '<div class="p-3.5 text-stone-500">Aucun utilisateur inscrit pour le moment.</div>';
+            return;
+          }
+          list.innerHTML = rows.map((row) => {
+            const key = String(row.phone_key || '');
+            const isAdminRow = key.startsWith('admin:');
+            const phone = isAdminRow ? '' : String(row.phone || '');
+            const userKey = isAdminRow ? '' : normalizePhoneKey(phone || key);
+            const blocked = Boolean(userKey) && blockedPhones.has(userKey);
+            const verified = Boolean(userKey) && verifiedSellers.has(userKey);
+            const date = row.created_at ? new Date(row.created_at).toLocaleDateString('fr-FR') : '';
+            const displayName = isAdminRow ? key.replace(/^admin:/i, '') : String(row.name || 'Sans nom');
+            const badges = [
+              isAdminRow ? '<span class="px-1.5 py-0.5 rounded-md bg-violet-50 text-violet-700 font-bold">🛡️ Admin</span>' : '',
+              blocked ? '<span class="px-1.5 py-0.5 rounded-md bg-red-50 text-red-700 font-bold">🚫 Bloqué</span>' : '',
+              verified ? '<span class="px-1.5 py-0.5 rounded-md bg-pine-50 text-pine-700 font-bold">✓ Vérifié</span>' : ''
+            ].filter(Boolean).join(' ');
+            const action = isAdminRow
+              ? ''
+              : `<button type="button" data-toggle-block-user="${escapeHTML(userKey)}" class="px-2 py-1 rounded-md ${blocked ? 'bg-white border border-stone-200 hover:bg-stone-100 text-stone-700' : 'bg-red-50 hover:bg-red-100 text-red-700'} font-semibold cursor-pointer">${blocked ? 'Débloquer' : '🚫 Bloquer'}</button>`;
+            return `
+              <div class="px-3 py-2 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="font-bold text-stone-900 truncate">${escapeHTML(displayName)} ${badges}</div>
+                  <div class="text-stone-500 truncate">${isAdminRow ? '' : escapeHTML(phone || key)}${date ? ' • inscrit le ' + date : ''}</div>
+                </div>
+                <div class="shrink-0">${action}</div>
+              </div>
+            `;
+          }).join('');
+          list.querySelectorAll('[data-toggle-block-user]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+              const key = btn.getAttribute('data-toggle-block-user');
+              if (!key) return;
+              if (blockedPhones.has(key)) {
+                await unblockPhone(key);
+                showToast('Utilisateur débloqué.');
+              } else {
+                const ok = await blockPhone(key, '');
+                if (!ok) { showToast('Blocage impossible.'); return; }
+                showToast('🚫 Utilisateur bloqué.');
+              }
+              recordTrafficEvent('moderation', `Utilisateur ${key} ${blockedPhones.has(key) ? 'débloqué' : 'bloqué'} par l'admin`);
+              renderUsersAdmin();
+              renderBlockedUsersAdmin();
+            });
+          });
+        } catch (err) {
+          console.error('Liste des utilisateurs indisponible:', err);
+          list.innerHTML = '<div class="p-3.5 text-red-600">Liste indisponible : vérifiez votre connexion.</div>';
+        }
       }
 
       // ===== Blocage d'utilisateurs (admin) =====
