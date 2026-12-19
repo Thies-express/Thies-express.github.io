@@ -729,7 +729,7 @@
       <div class="sticky top-0 z-10 px-5 py-4 bg-stone-900 text-white flex items-center justify-between gap-3">
         <div>
           <h3 class="text-base sm:text-lg font-bold">Mon profil vendeur — Expat Thiès</h3>
-          <p class="text-xs text-stone-300">Visibilité de vos annonces publiées</p>
+          <p class="text-xs text-stone-300">Visibilité de vos annonces publiées • build v2.2</p>
         </div>
         <button type="button" id="closeProfileBtn" class="px-3 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800 font-semibold cursor-pointer">← Retour au site</button>
       </div>
@@ -763,7 +763,7 @@
       <div class="px-5 py-4 bg-stone-900 text-white flex items-center justify-between gap-3">
         <div>
           <h3 class="text-base sm:text-lg font-bold">Espace Administrateur — Expat Thiès</h3>
-          <p class="text-xs text-stone-300">Accès réservé avec vos identifiants • Suivi du trafic de la plateforme</p>
+          <p class="text-xs text-stone-300">Accès réservé avec vos identifiants • Suivi du trafic • build v2.2</p>
         </div>
         <button type="button" id="closeAdminModalBtn" class="px-3 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800 font-semibold cursor-pointer" aria-label="Fermer">
           ← Retour au site
@@ -3102,7 +3102,11 @@
         if (!confirm(`Supprimer définitivement l'annonce « ${ad.title} » ?`)) return;
         ads = ads.filter((item) => item.id !== id);
         saveAds(ads);
-        sbDelete('ads', `id=eq.${encodeURIComponent(id)}`).catch((err) => console.error('Erreur suppression Supabase:', err));
+        sbDelete('ads', `id=eq.${encodeURIComponent(id)}`)
+          .catch((err) => {
+            console.error('Erreur suppression Supabase:', err);
+            showToast('⚠️ Suppression locale uniquement : serveur Supabase injoignable (' + (err && err.message ? err.message : 'erreur inconnue') + ').');
+          });
         recordTrafficEvent('moderation', `Annonce supprimée par l'admin (ID ${id})`);
         renderAds();
         if (isAdminAuthenticated && !adminModal.classList.contains('hidden')) renderAdminDashboard();
