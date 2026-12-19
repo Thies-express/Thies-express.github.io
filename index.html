@@ -1451,6 +1451,12 @@
 
       document.getElementById('logoutAccountBtn').addEventListener('click', () => {
         currentAccount = null;
+        saveAccount(null);
+        updateAccountUI();
+        closeAccountModal();
+        showToast('Vous êtes déconnecté de votre compte vendeur.');
+      });
+
       postAdForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!currentAccount || !currentAccount.name) {
@@ -1634,6 +1640,39 @@
         const now = Date.now();
         if (now < adminLockedUntil) {
           const remainingSec = Math.ceil((adminLockedUntil - now) / 1000);
+          adminLoginError.textContent = `Trop de tentatives. Réessayez dans ${remainingSec} secondes.`;
+          adminLoginError.classList.remove('hidden');
+          return;
+        }
+        const adminUser = document.getElementById('adminUserInput').value.trim();
+        const adminPass = document.getElementById('adminPassInput').value;
+        const enteredHash = await hashSecret(adminPass);
+        const storedHash = adminCreds.passwordHash;
+        const userOk = adminUser === adminCreds.username;
+        const passOk = storedHash ? enteredHash === storedHash : adminPass === adminCreds.password;
+        if (!userOk || !passOk) {
+          adminFailedAttempts += 1;
+          if (adminFailedAttempts >= ADMIN_MAX_ATTEMPTS) {
+            adminFailedAttempts = 0;
+            adminLockedUntil = Date.now() + ADMIN_LOCKOUT_MS;
+            adminLoginError.textContent = 'Trop de tentatives : accès administrateur verrouillé pendant 2 minutes.';
+          } else {
+            adminLoginError.textContent = 'Identifiant ou mot de passe administrateur incorrect.';
+          }
+          adminLoginError.classList.remove('hidden');
+          return;
+        }
+        adminFailedAttempts = 0;
+        adminLockedUntil = 0;
+        isAdminAuthenticated = true;
+        adminLoginError.classList.add('hidden');
+        adminLoginForm.classList.add('hidden');
+        adminDashboard.classList.remove('hidden');
+        scheduleAdminAutoLogout();
+        renderAdminDashboard();
+        showToast('Connecté en tant qu\'administrateur.');
+      });
+
       function triggerFileDownload(filename, content, mimeType) {
         try {
           const blob = new Blob([content], { type: mimeType });
