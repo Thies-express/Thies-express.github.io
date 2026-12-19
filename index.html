@@ -8,6 +8,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#c2410c" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <script>
     tailwind.config = {
       theme: {
@@ -190,6 +193,14 @@
           </button>
           <button
             type="button"
+            id="saveSearchBtn"
+            title="Enregistrer cette recherche et être alerté des nouveautés"
+            class="px-3 py-2.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-600 text-sm font-medium transition-colors cursor-pointer"
+          >
+            🔔
+          </button>
+          <button
+            type="button"
             id="clearFiltersBtn"
             title="Réinitialiser les filtres"
             class="px-3 py-2.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-600 text-sm font-medium transition-colors cursor-pointer"
@@ -199,10 +210,47 @@
         </div>
       </form>
 
+      <!-- Filtres avancés (recherche intelligente) -->
+      <div class="mt-2.5">
+        <button type="button" id="toggleAdvancedFilters" class="px-3 py-1.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-100 text-xs font-semibold text-stone-700 cursor-pointer">
+          ⚙ Filtres avancés (prix min, paiement, quartier)
+        </button>
+        <div id="advancedFilters" class="hidden mt-2.5 grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-white p-3 rounded-2xl border border-stone-200">
+          <div>
+            <label for="minPriceInput" class="sr-only">Prix minimum (FCFA)</label>
+            <input id="minPriceInput" type="number" min="0" step="500" placeholder="Prix minimum (FCFA)" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-terracotta-500" />
+          </div>
+          <div>
+            <label for="paymentFilterSelect" class="sr-only">Mode de paiement</label>
+            <select id="paymentFilterSelect" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:border-terracotta-500">
+              <option value="">Tous les paiements</option>
+              <option value="Wave">Wave</option>
+              <option value="Orange Money">Orange Money</option>
+              <option value="Espèces direct">Espèces direct</option>
+            </select>
+          </div>
+          <div>
+            <label for="districtFilterSelect" class="sr-only">Quartier</label>
+            <select id="districtFilterSelect" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:border-terracotta-500">
+              <option value="">Tous les quartiers</option>
+              <option value="Thiès Plateau">Thiès Plateau</option>
+              <option value="Missirah">Missirah</option>
+              <option value="Sir Jofort">Sir Jofort</option>
+              <option value="Tivaouane">Tivaouane</option>
+              <option value="Thiès Village">Thiès Village</option>
+              <option value="Autre">Autre</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
       <!-- Ruban des catégories rapides -->
       <div id="categoryPills" class="mt-4 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
         <!-- Généré dynamiquement en JS -->
       </div>
+
+      <!-- Recherches enregistrées -->
+      <div id="savedSearchesBar" class="hidden mt-3 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
     </div>
   </section>
 
@@ -316,6 +364,13 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button
+            type="button"
+            id="openInboxBtn"
+            class="px-3.5 py-2 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-700 text-xs sm:text-sm font-semibold cursor-pointer"
+          >
+            💬 Mes messages
+          </button>
           <button
             type="button"
             id="logoutAccountBtn"
@@ -549,6 +604,19 @@
         </div>
 
         <div>
+          <label for="adDistrict" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Quartier / Zone</label>
+          <select id="adDistrict" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:border-terracotta-500">
+            <option value="">Non précisé</option>
+            <option value="Thiès Plateau">Thiès Plateau</option>
+            <option value="Missirah">Missirah</option>
+            <option value="Sir Jofort">Sir Jofort</option>
+            <option value="Tivaouane">Tivaouane</option>
+            <option value="Thiès Village">Thiès Village</option>
+            <option value="Autre">Autre</option>
+          </select>
+        </div>
+
+        <div>
           <label for="adPhotoFile" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Photos réelles de l'article (max. 5)</label>
           <input
             id="adPhotoFile"
@@ -558,6 +626,7 @@
             class="w-full text-xs text-stone-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-terracotta-50 file:text-terracotta-700 hover:file:bg-terracotta-100 cursor-pointer"
           />
           <p class="text-[11px] text-stone-400 mt-1">Optionnel : jusqu'à 5 photos. Si vous n'en choisissez aucune, une image par défaut sera utilisée.</p>
+          <div id="photoPreviewBox" class="hidden mt-2 grid grid-cols-3 sm:grid-cols-5 gap-2"></div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -610,6 +679,49 @@
           </button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modale Messagerie (contacter le vendeur) -->
+  <div id="contactModal" class="fixed inset-0 z-50 hidden bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-xl border border-stone-200 overflow-hidden">
+      <div class="px-5 py-4 bg-pine-700 text-white flex items-center justify-between">
+        <div>
+          <h3 id="contactModalTitle" class="text-base font-bold">Message au vendeur</h3>
+          <p id="contactModalSubtitle" class="text-xs text-pine-100"></p>
+        </div>
+        <button type="button" id="closeContactModalBtn" class="p-1.5 rounded-lg text-pine-100 hover:text-white hover:bg-pine-800 cursor-pointer" aria-label="Fermer">✕</button>
+      </div>
+      <form id="contactForm" class="p-5 space-y-3.5">
+        <div id="contactPhoneWrap">
+          <label for="contactPhoneInput" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Votre téléphone *</label>
+          <input id="contactPhoneInput" type="tel" placeholder="Ex: 77 123 45 67" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-pine-500" />
+        </div>
+        <div>
+          <label for="contactBodyInput" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Votre message *</label>
+          <textarea id="contactBodyInput" rows="4" required placeholder="Bonjour, votre article est-il toujours disponible ?" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-pine-500"></textarea>
+        </div>
+        <div class="pt-1 flex items-center justify-end gap-2">
+          <button type="button" id="cancelContactBtn" class="px-4 py-2.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-700 text-sm font-semibold cursor-pointer">Annuler</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-pine-700 hover:bg-pine-800 text-white text-sm font-bold cursor-pointer">Envoyer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modale Boîte de réception (vendeur) -->
+  <div id="inboxModal" class="fixed inset-0 z-50 hidden bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl border border-stone-200 overflow-hidden">
+      <div class="px-5 py-4 bg-stone-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">💬 Mes messages reçus</h3>
+          <p class="text-xs text-stone-300">Messages des acheteurs interested dans vos annonces</p>
+        </div>
+        <button type="button" id="closeInboxModalBtn" class="p-1.5 rounded-lg text-stone-300 hover:text-white hover:bg-stone-800 cursor-pointer" aria-label="Fermer">✕</button>
+      </div>
+      <div id="inboxList" class="p-5 space-y-3 max-h-[60vh] overflow-y-auto text-sm">
+        <!-- Injecté dynamiquement -->
+      </div>
     </div>
   </div>
 
@@ -761,6 +873,17 @@
           </div>
         </div>
 
+        <!-- Tendances : catégories populaires & prix moyens -->
+        <div class="p-4 rounded-2xl bg-stone-50/80 border border-stone-200">
+          <div class="flex items-center justify-between mb-3">
+            <h4 class="text-sm font-bold text-stone-900">Tendances du marché</h4>
+            <span class="text-[11px] font-medium text-stone-500">Catégories populaires & prix moyens</span>
+          </div>
+          <div id="adminTrendsBox" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <!-- Injecté dynamiquement -->
+          </div>
+        </div>
+
         <!-- Vue ordonnée côte à côte : Journal récent & Modération -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="rounded-2xl border border-stone-200 bg-white overflow-hidden">
@@ -903,8 +1026,17 @@
         search: '',
         category: '',
         maxPrice: null,
+        minPrice: null,
+        payment: '',
+        district: '',
         sort: 'newest'
       };
+
+      let pendingPhotos = [];
+      let reviewsByAd = {};
+      let verifiedSellers = new Set();
+      let currentContactAdId = null;
+      let savedSearches = loadSavedSearches();
 
       // Références DOM
       const adsGrid = document.getElementById('adsGrid');
@@ -1100,6 +1232,7 @@
           paymentMethod: row.payment_method || '',
           seller: row.seller || '',
           phone: row.phone || '',
+          district: row.district || '',
           image: imageList[0] || '',
           images: imageList,
           description: row.description || '',
@@ -1119,6 +1252,7 @@
           payment_method: ad.paymentMethod || '',
           seller: ad.seller || '',
           phone: ad.phone || '',
+          district: ad.district || '',
           image: serializeAdImages(ad),
           description: ad.description || ''
         };
@@ -1386,10 +1520,14 @@
             (ad.paymentMethod && ad.paymentMethod.toLowerCase().includes(query));
 
           const matchesCategory = !state.category || ad.category === state.category;
-          const matchesPrice =
+          const matchesMaxPrice =
             state.maxPrice === null || Number.isNaN(state.maxPrice) || Number(ad.price) <= state.maxPrice;
+          const matchesMinPrice =
+            state.minPrice === null || Number.isNaN(state.minPrice) || Number(ad.price) >= state.minPrice;
+          const matchesPayment = !state.payment || (ad.paymentMethod || '') === state.payment;
+          const matchesDistrict = !state.district || (ad.district || '') === state.district;
 
-          return matchesQuery && matchesCategory && matchesPrice;
+          return matchesQuery && matchesCategory && matchesMaxPrice && matchesMinPrice && matchesPayment && matchesDistrict;
         });
 
         filtered.sort((a, b) => {
@@ -1446,11 +1584,18 @@
                 <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/95 text-stone-800 shadow-xs">
                   ${escapeHTML(ad.category)}
                 </span>
-                ${
-                  ad.badge
-                    ? `<span class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-terracotta-600 text-white shadow-xs">${escapeHTML(ad.badge)}</span>`
-                    : ''
-                }
+                <span class="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+                  ${
+                    ad.badge
+                      ? `<span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-terracotta-600 text-white shadow-xs">${escapeHTML(ad.badge)}</span>`
+                      : ''
+                  }
+                  ${
+                    verifiedSellers.has(normalizePhoneKey(ad.phone))
+                      ? `<span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-pine-600 text-white shadow-xs" title="Vendeur vérifié par l'administrateur">✓ Vérifié</span>`
+                      : ''
+                  }
+                </span>
               </div>
 
               <div class="p-4 flex-1 flex flex-col justify-between gap-3">
@@ -1464,13 +1609,16 @@
                   <p class="text-xs text-stone-500 line-clamp-2 mt-1">
                     ${escapeHTML(ad.description)}
                   </p>
+                  ${renderRatingLine(ad.id)}
                 </div>
 
                 <div class="pt-2.5 border-t border-stone-100 flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
                   <span class="px-2 py-0.5 rounded-md border font-semibold ${paymentStyle}">
                     ${escapeHTML(ad.paymentMethod || 'Espèces direct')}
                   </span>
-                  <span class="text-stone-400 font-medium">${escapeHTML(ad.date || 'Aujourd\'hui')}</span>
+                  <span class="text-stone-400 font-medium">
+                    ${ad.district ? escapeHTML(ad.district) + ' • ' : ''}${escapeHTML(ad.date || 'Aujourd\'hui')}
+                  </span>
                 </div>
               </div>
             </article>
@@ -1489,6 +1637,7 @@
         if (!ad) return;
 
         recordTrafficEvent('click', `Consultation annonce : "${ad.title}" (${formatFCFA(ad.price)})`);
+        recordAdView(ad.id);
 
         const cleanPhone = String(ad.phone || '').replace(/\D+/g, '');
         const whatsappNumber = cleanPhone.startsWith('221') ? cleanPhone : '221' + cleanPhone;
@@ -1577,6 +1726,24 @@
                 }
               </div>
             </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="detailContactBtn" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer">💬 Message au vendeur</button>
+              <button type="button" id="detailShareBtn" class="px-3.5 py-2 rounded-xl border border-stone-300 hover:bg-stone-100 text-stone-700 text-xs font-bold cursor-pointer">🔗 Partager l'annonce</button>
+              <span class="text-[11px] text-stone-400">👁 ${((window.__adViewCounts || {})[ad.id] || 0) + 1} vue(s)</span>
+            </div>
+
+            <div class="p-3.5 rounded-xl border border-stone-200 bg-stone-50/60">
+              <div class="text-xs font-bold uppercase tracking-wider text-stone-600 mb-2">Noter cet article</div>
+              <div id="reviewStarsRow" class="flex items-center gap-1 text-2xl text-stone-300 select-none">
+                ${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-star="${n}" class="hover:text-amber-500 cursor-pointer transition-colors" title="${n} étoile(s)">★</button>`).join('')}
+              </div>
+              <div class="mt-2 flex flex-col gap-2">
+                <input id="reviewAuthorInput" type="text" maxlength="60" placeholder="Votre prénom (optionnel)" class="px-3 py-2 rounded-xl border border-stone-200 text-sm" />
+                <textarea id="reviewCommentInput" rows="2" maxlength="500" placeholder="Commentaire (optionnel)" class="px-3 py-2 rounded-xl border border-stone-200 text-sm resize-none"></textarea>
+                <button type="button" id="submitReviewBtn" class="self-start px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold cursor-pointer">Envoyer mon avis</button>
+              </div>
+            </div>
           </div>
         `;
 
@@ -1584,6 +1751,58 @@
         document.body.style.overflow = 'hidden';
 
         document.getElementById('closeDetailModalBtn').addEventListener('click', closeDetailModal);
+
+        const detailContactBtn = document.getElementById('detailContactBtn');
+        if (detailContactBtn) {
+          detailContactBtn.addEventListener('click', () => {
+            closeDetailModal();
+            openContactModal(ad.id);
+          });
+        }
+
+        const detailShareBtn = document.getElementById('detailShareBtn');
+        if (detailShareBtn) {
+          detailShareBtn.addEventListener('click', () => shareAd(ad));
+        }
+
+        let selectedRating = 0;
+        const starsRow = document.getElementById('reviewStarsRow');
+        if (starsRow) {
+          starsRow.querySelectorAll('[data-star]').forEach((starBtn) => {
+            starBtn.addEventListener('click', () => {
+              selectedRating = Number(starBtn.getAttribute('data-star'));
+              starsRow.querySelectorAll('[data-star]').forEach((b) => {
+                b.classList.toggle('text-amber-500', Number(b.getAttribute('data-star')) <= selectedRating);
+                b.classList.toggle('text-stone-300', Number(b.getAttribute('data-star')) > selectedRating);
+              });
+            });
+          });
+        }
+
+        const submitReviewBtn = document.getElementById('submitReviewBtn');
+        if (submitReviewBtn) {
+          submitReviewBtn.addEventListener('click', async () => {
+            if (!selectedRating) {
+              showToast('Cliquez d\'abord sur une étoile pour noter.');
+              return;
+            }
+            submitReviewBtn.disabled = true;
+            try {
+              await submitReview(
+                ad.id,
+                selectedRating,
+                document.getElementById('reviewCommentInput').value.trim(),
+                document.getElementById('reviewAuthorInput').value.trim()
+              );
+              closeDetailModal();
+            } catch (err) {
+              console.error('Erreur avis:', err);
+              showToast('Envoi de l\'avis impossible.');
+            } finally {
+              submitReviewBtn.disabled = false;
+            }
+          });
+        }
 
         const detailThumbs = document.getElementById('detailThumbs');
         if (detailThumbs) {
@@ -1677,14 +1896,31 @@
       });
 
       function resetAllFilters() {
-        state = { search: '', category: '', maxPrice: null, sort: 'newest' };
+        state = { search: '', category: '', maxPrice: null, minPrice: null, payment: '', district: '', sort: 'newest' };
         searchInput.value = '';
         categorySelect.value = '';
         maxPriceInput.value = '';
+        document.getElementById('minPriceInput').value = '';
+        document.getElementById('paymentFilterSelect').value = '';
+        document.getElementById('districtFilterSelect').value = '';
         sortSelect.value = 'newest';
         renderCategoryPills();
         renderAds();
       }
+
+      document.getElementById('toggleAdvancedFilters').addEventListener('click', () => {
+        document.getElementById('advancedFilters').classList.toggle('hidden');
+      });
+
+      ['minPriceInput', 'paymentFilterSelect', 'districtFilterSelect'].forEach((id) => {
+        document.getElementById(id).addEventListener('change', () => {
+          const minVal = parseFloat(document.getElementById('minPriceInput').value);
+          state.minPrice = Number.isNaN(minVal) ? null : minVal;
+          state.payment = document.getElementById('paymentFilterSelect').value;
+          state.district = document.getElementById('districtFilterSelect').value;
+          renderAds();
+        });
+      });
 
       clearFiltersBtn.addEventListener('click', resetAllFilters);
       document.getElementById('emptyResetBtn').addEventListener('click', resetAllFilters);
@@ -1815,8 +2051,7 @@
         const seller = document.getElementById('adSeller').value.trim();
         const phone = document.getElementById('adPhone').value.trim();
         const description = document.getElementById('adDescription').value.trim();
-        const photoFileInput = document.getElementById('adPhotoFile');
-        const photoFiles = photoFileInput && photoFileInput.files ? Array.from(photoFileInput.files).slice(0, 5) : [];
+        const district = document.getElementById('adDistrict').value;
 
         if (!title || Number.isNaN(price) || price < 0 || !seller || !phone || !paymentMethod || !description) {
           formErrorBox.textContent = 'Veuillez remplir tous les champs obligatoires avec un prix valide.';
@@ -1824,17 +2059,7 @@
           return;
         }
 
-        let imageList = [];
-        if (photoFiles.length > 0) {
-          try {
-            imageList = await Promise.all(
-              photoFiles.map((photoFile) => readImageFileCompressed(photoFile))
-            );
-          } catch (err) {
-            console.error('Erreur chargement photo:', err);
-            showToast('Certaines photos n\'ont pas pu être chargées.');
-          }
-        }
+        const imageList = pendingPhotos.slice(0, 5);
 
         const newAd = {
           id: 'thies-' + Date.now(),
@@ -1848,6 +2073,7 @@
           timestamp: Date.now(),
           seller,
           phone,
+          district,
           image: imageList[0] || `https://placehold.co/600x400/ffedd5/9a3412?text=${encodeURIComponent('Expat Thies')}`,
           images: imageList,
           description
@@ -1864,9 +2090,58 @@
         saveAds(ads);
         recordTrafficEvent('publish', `Nouvelle annonce publiée par ${seller} : "${title}" (${paymentMethod})`);
         postAdForm.reset();
+        pendingPhotos = [];
+        renderPhotoPreview();
         closePostModal();
         renderAds();
+        notifySavedSearchesOfNewAd(newAd);
         showToast('Votre annonce a bien été publiée sur Expat Thiès !');
+      });
+
+      // ===== Prévisualisation photos (max 5) =====
+      function renderPhotoPreview() {
+        const box = document.getElementById('photoPreviewBox');
+        if (!box) return;
+        if (!pendingPhotos.length) {
+          box.classList.add('hidden');
+          box.innerHTML = '';
+          return;
+        }
+        box.classList.remove('hidden');
+        box.innerHTML = pendingPhotos
+          .map((src, index) => `
+            <div class="relative aspect-square rounded-lg overflow-hidden border border-stone-200 group">
+              <img src="${src}" alt="Photo ${index + 1}" class="w-full h-full object-cover" />
+              <button type="button" data-remove-photo="${index}" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-stone-900/80 hover:bg-red-600 text-white text-xs font-bold flex items-center justify-center cursor-pointer" title="Supprimer cette photo">✕</button>
+            </div>
+          `)
+          .join('');
+        box.querySelectorAll('[data-remove-photo]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            pendingPhotos.splice(Number(btn.getAttribute('data-remove-photo')), 1);
+            renderPhotoPreview();
+          });
+        });
+      }
+
+      document.getElementById('adPhotoFile').addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        if (pendingPhotos.length + files.length > 5) {
+          showToast('Maximum 5 photos par annonce. Les photos supplémentaires sont ignorées.');
+        }
+        const room = Math.max(0, 5 - pendingPhotos.length);
+        const accepted = files.slice(0, room);
+        for (const file of accepted) {
+          try {
+            const compressed = await readImageFileCompressed(file);
+            pendingPhotos.push(compressed);
+          } catch (err) {
+            console.error('Photo ignorée:', err);
+          }
+        }
+        e.target.value = '';
+        renderPhotoPreview();
       });
 
       // Logique Espace Administrateur
@@ -1877,6 +2152,7 @@
         document.getElementById('statAds').textContent = String(ads.length);
         document.getElementById('statAdClicks').textContent = String(traffic.adClicks);
         document.getElementById('statSearches').textContent = String(traffic.searches);
+        renderAdminTrends();
 
         const waveCount = ads.filter((a) => a.paymentMethod === 'Wave').length;
         const omCount = ads.filter((a) => a.paymentMethod === 'Orange Money').length;
@@ -2132,13 +2408,348 @@
         }
       });
 
+      // ===== Notes & avis (Supabase table reviews) =====
+      function renderRatingLine(adId) {
+        const entry = reviewsByAd[adId];
+        if (!entry || !entry.count) return '';
+        const full = Math.round(entry.avg);
+        const stars = '★'.repeat(full) + '☆'.repeat(5 - full);
+        return `<div class="mt-1.5 text-[11px] font-bold text-amber-600">${stars} <span class="text-stone-400 font-medium">(${entry.count} avis)</span></div>`;
+      }
+
+      async function loadReviewsFromSupabase() {
+        try {
+          const rows = await sbSelect('reviews', 'select=ad_id,rating&order=created_at.desc&limit=1000');
+          const map = {};
+          rows.forEach((row) => {
+            const entry = map[row.ad_id] || { sum: 0, count: 0 };
+            entry.sum += Number(row.rating) || 0;
+            entry.count += 1;
+            entry.avg = entry.sum / entry.count;
+            map[row.ad_id] = entry;
+          });
+          reviewsByAd = map;
+          renderAds();
+        } catch (err) {
+          console.error('Avis indisponibles:', err);
+        }
+      }
+
+      async function submitReview(adId, rating, comment, authorName) {
+        await sbInsert('reviews', { ad_id: adId, rating, comment: comment || '', author: authorName || '' });
+        await loadReviewsFromSupabase();
+        showToast('Merci pour votre avis !');
+      }
+
+      // ===== Vendeurs vérifiés (Supabase table verified_sellers) =====
+      async function loadVerifiedSellers() {
+        try {
+          const rows = await sbSelect('verified_sellers', 'select=phone_key&limit=1000');
+          verifiedSellers = new Set(rows.map((row) => String(row.phone_key)));
+          renderAds();
+        } catch (err) {
+          console.error('Vendeurs vérifiés indisponibles:', err);
+        }
+      }
+
+      // ===== Recherches enregistrées (localStorage) =====
+      function loadSavedSearches() {
+        try {
+          const raw = localStorage.getItem('expatThiesSavedSearches');
+          return raw ? JSON.parse(raw) : [];
+        } catch (err) {
+          return [];
+        }
+      }
+
+      function persistSavedSearches() {
+        try {
+          localStorage.setItem('expatThiesSavedSearches', JSON.stringify(savedSearches));
+        } catch (err) {
+          console.error('Erreur sauvegarde recherches:', err);
+        }
+      }
+
+      function describeSearchState() {
+        const parts = [];
+        if (state.search) parts.push(`"${state.search}"`);
+        if (state.category) parts.push(state.category);
+        if (state.minPrice !== null && !Number.isNaN(state.minPrice)) parts.push(`≥ ${formatFCFA(state.minPrice)}`);
+        if (state.maxPrice !== null && !Number.isNaN(state.maxPrice)) parts.push(`≤ ${formatFCFA(state.maxPrice)}`);
+        if (state.payment) parts.push(state.payment);
+        if (state.district) parts.push(state.district);
+        return parts.join(' • ') || 'Toutes les annonces';
+      }
+
+      function renderSavedSearchesBar() {
+        const bar = document.getElementById('savedSearchesBar');
+        if (!savedSearches.length) {
+          bar.classList.add('hidden');
+          bar.innerHTML = '';
+          return;
+        }
+        bar.classList.remove('hidden');
+        bar.innerHTML = savedSearches
+          .map((entry, index) => `
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800 text-[11px] font-semibold whitespace-nowrap">
+              🔔 ${escapeHTML(entry.label)} <span class="text-sky-500">(${entry.hits})</span>
+              <button type="button" data-remove-search="${index}" class="ml-1 text-sky-400 hover:text-red-600 cursor-pointer" title="Supprimer">✕</button>
+            </span>
+          `)
+          .join('');
+        bar.querySelectorAll('[data-remove-search]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            savedSearches.splice(Number(btn.getAttribute('data-remove-search')), 1);
+            persistSavedSearches();
+            renderSavedSearchesBar();
+          });
+        });
+      }
+
+      function matchAdAgainstLabel(ad, label) {
+        // Label simple : on re-filtre avec l'état courant simulé via mots-clés
+        const query = label.toLowerCase();
+        const haystack = [ad.title, ad.description, ad.category, ad.paymentMethod, ad.district]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        return query
+          .split('•')
+          .map((part) => part.trim().replace(/"/g, '').replace(/^[≥≤]\s*/, ''))
+          .filter(Boolean)
+          .every((part) => haystack.includes(part));
+      }
+
+      function notifySavedSearchesOfNewAd(newAd) {
+        let matched = 0;
+        savedSearches.forEach((entry) => {
+          if (matchAdAgainstLabel(newAd, entry.label)) entry.hits += 1;
+        });
+        if (matched > 0) {
+          persistSavedSearches();
+          renderSavedSearchesBar();
+          showToast(`🔔 Votre annonce correspond à ${matched} de vos recherches enregistrées !`);
+        }
+      }
+
+      // ===== Vue d'une annonce (compteur global) =====
+      function recordAdView(adId) {
+        sbInsert('ad_views', { ad_id: adId }).catch(() => {});
+      }
+
+      async function loadAdViewCounts() {
+        try {
+          const rows = await sbSelect('ad_views', 'select=ad_id&limit=5000');
+          const counts = {};
+          rows.forEach((row) => {
+            counts[row.ad_id] = (counts[row.ad_id] || 0) + 1;
+          });
+          window.__adViewCounts = counts;
+        } catch (err) {
+          console.error('Compteurs de vues indisponibles:', err);
+        }
+      }
+
+      // ===== Messagerie (Supabase table messages) =====
+      const contactModal = document.getElementById('contactModal');
+      const contactForm = document.getElementById('contactForm');
+      const inboxModal = document.getElementById('inboxModal');
+
+      function openContactModal(adId) {
+        const ad = ads.find((item) => item.id === adId);
+        if (!ad) return;
+        currentContactAdId = adId;
+        document.getElementById('contactModalSubtitle').textContent = `Annonce : ${ad.title} — vendeur ${ad.seller}`;
+        const phoneWrap = document.getElementById('contactPhoneWrap');
+        const phoneInput = document.getElementById('contactPhoneInput');
+        if (currentAccount && currentAccount.phone) {
+          phoneWrap.classList.add('hidden');
+        } else {
+          phoneWrap.classList.remove('hidden');
+          phoneInput.value = '';
+        }
+        document.getElementById('contactBodyInput').value = '';
+        contactModal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeContactModal() {
+        contactModal.classList.add('hidden');
+        document.body.style.overflow = '';
+        currentContactAdId = null;
+      }
+
+      contactForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const ad = ads.find((item) => item.id === currentContactAdId);
+        if (!ad) return;
+        const body = document.getElementById('contactBodyInput').value.trim();
+        const fromPhone = currentAccount && currentAccount.phone
+          ? normalizePhoneKey(currentAccount.phone)
+          : normalizePhoneKey(document.getElementById('contactPhoneInput').value);
+        if (!body) return;
+        if (!fromPhone || fromPhone.length < 7) {
+          showToast('Veuillez indiquer un numéro de téléphone valide.');
+          return;
+        }
+        try {
+          await sbInsert('messages', {
+            ad_id: ad.id,
+            ad_title: ad.title,
+            from_phone: fromPhone,
+            from_name: (currentAccount && currentAccount.name) || 'Acheteur Expat Thiès',
+            to_phone: normalizePhoneKey(ad.phone),
+            to_name: ad.seller,
+            body
+          });
+          closeContactModal();
+          showToast('Message envoyé au vendeur ! Il vous répondra sur WhatsApp ou par téléphone.');
+          recordTrafficEvent('click', `Message envoyé pour "${ad.title}"`);
+        } catch (err) {
+          console.error('Erreur envoi message:', err);
+          showToast('Envoi impossible : vérifiez votre connexion.');
+        }
+      });
+
+      document.getElementById('closeContactModalBtn').addEventListener('click', closeContactModal);
+      document.getElementById('cancelContactBtn').addEventListener('click', closeContactModal);
+
+      async function openInbox() {
+        if (!currentAccount || !currentAccount.phone) {
+          showToast('Connectez-vous à votre compte vendeur pour voir vos messages.');
+          return;
+        }
+        const myList = document.getElementById('inboxList');
+        myList.innerHTML = '<div class="text-stone-500">Chargement…</div>';
+        inboxModal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        try {
+          const rows = await sbSelect('messages', `to_phone=eq.${encodeURIComponent(normalizePhoneKey(currentAccount.phone))}&order=created_at.desc&limit=100`);
+          if (!rows.length) {
+            myList.innerHTML = '<div class="text-stone-500">Aucun message reçu pour le moment.</div>';
+            return;
+          }
+          myList.innerHTML = rows
+            .map((msg) => `
+              <div class="p-3.5 rounded-xl border border-stone-200 bg-stone-50/60">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="font-bold text-stone-900 truncate">${escapeHTML(msg.from_name || 'Acheteur')} — ${escapeHTML(msg.from_phone)}</div>
+                  <div class="text-[11px] text-stone-400 shrink-0">${new Date(msg.created_at).toLocaleString('fr-FR')}</div>
+                </div>
+                <div class="text-xs text-stone-500 mt-0.5">Annonce : ${escapeHTML(msg.ad_title || '')}</div>
+                <div class="text-sm text-stone-800 mt-1.5 whitespace-pre-line">${escapeHTML(msg.body)}</div>
+                <div class="mt-2 flex flex-wrap gap-2">
+                  <a href="tel:${escapeHTML(msg.from_phone)}" class="px-3 py-1.5 rounded-lg bg-stone-900 text-white text-[11px] font-bold">Appeler</a>
+                  <a href="https://wa.me/221${escapeHTML(msg.from_phone)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-pine-700 text-white text-[11px] font-bold">WhatsApp</a>
+                </div>
+              </div>
+            `)
+            .join('');
+        } catch (err) {
+          console.error('Erreur boîte de réception:', err);
+          myList.innerHTML = '<div class="text-red-600">Impossible de charger vos messages.</div>';
+        }
+      }
+
+      document.getElementById('openInboxBtn').addEventListener('click', () => {
+        closeAccountModal();
+        openInbox();
+      });
+      document.getElementById('closeInboxModalBtn').addEventListener('click', () => {
+        inboxModal.classList.add('hidden');
+        document.body.style.overflow = '';
+      });
+
+      // ===== Partage & lien profond =====
+      function adShareUrl(adId) {
+        return `${location.origin}${location.pathname}#ad-${encodeURIComponent(adId)}`;
+      }
+
+      function shareAd(ad) {
+        const url = adShareUrl(ad.id);
+        const text = `Expat Thiès — ${ad.title} : ${formatFCFA(ad.price)}`;
+        if (navigator.share) {
+          navigator.share({ title: text, text, url }).catch(() => {});
+          return;
+        }
+        window.open(`https://wa.me/?text=${encodeURIComponent(text + ' ' + url)}`, '_blank', 'noopener');
+      }
+
+      function openAdFromHash() {
+        const hash = decodeURIComponent(location.hash || '');
+        const match = hash.match(/^#ad-(.+)$/);
+        if (match) {
+          const ad = ads.find((item) => item.id === match[1]);
+          if (ad) openDetailModal(ad.id);
+        }
+      }
+
+      // ===== Tendances admin =====
+      function renderAdminTrends() {
+        const box = document.getElementById('adminTrendsBox');
+        if (!box) return;
+        const byCategory = {};
+        ads.forEach((ad) => {
+          const entry = byCategory[ad.category] || { count: 0, priceSum: 0 };
+          entry.count += 1;
+          entry.priceSum += Number(ad.price) || 0;
+          byCategory[ad.category] = entry;
+        });
+        const top = Object.entries(byCategory)
+          .sort((a, b) => b[1].count - a[1].count)
+          .slice(0, 5);
+        if (!top.length) {
+          box.innerHTML = '<div class="text-stone-500">Pas encore de données.</div>';
+          return;
+        }
+        box.innerHTML = top
+          .map(([cat, entry]) => {
+            const avg = entry.count ? Math.round(entry.priceSum / entry.count) : 0;
+            return `
+              <div class="p-3 rounded-xl bg-white border border-stone-200">
+                <div class="font-bold text-stone-900">${escapeHTML(cat)}</div>
+                <div class="text-stone-500 mt-0.5">${entry.count} annonce(s) • prix moyen ${formatFCFA(avg)}</div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      // ===== PWA =====
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('sw.js').catch((err) => console.error('SW:', err));
+        });
+      }
+
+      // ===== Sauvegarde d'une recherche =====
+      document.getElementById('saveSearchBtn').addEventListener('click', () => {
+        const label = describeSearchState();
+        if (savedSearches.some((entry) => entry.label === label)) {
+          showToast('Cette recherche est déjà enregistrée.');
+          return;
+        }
+        savedSearches.unshift({ label, hits: 0 });
+        if (savedSearches.length > 10) savedSearches.pop();
+        persistSavedSearches();
+        renderSavedSearchesBar();
+        showToast('🔔 Recherche enregistrée : vous serez alerté des nouveautés correspondantes.');
+      });
+
+      window.addEventListener('hashchange', openAdFromHash);
+
       // Initialisation
       recordTrafficEvent('visit', 'Ouverture de la plateforme Expat Thiès');
       recordVisitGlobal();
       updateAccountUI();
       renderCategoryPills();
       renderAds();
+      renderSavedSearchesBar();
       refreshAdsFromSupabase();
+      loadReviewsFromSupabase();
+      loadVerifiedSellers();
+      loadAdViewCounts();
+      openAdFromHash();
     })();
   </script>
 </body>
