@@ -45,3 +45,5 @@ create policy "accounts_public_insert" on public.accounts for insert with check 
 -- Index pour la recherche par catégorie
 create index if not exists ads_category_idx on public.ads (category);
 create index if not exists ads_created_idx on public.ads (created_at desc);
+-- v2.5 : suppression de comptes par l'admin (politique DELETE publique sur accounts)
+create policy "accounts_public_delete" on public.accounts for delete using (true);
