@@ -2826,7 +2826,7 @@
         };
         try {
           const [accounts, views, reviewsCount, messagesCount] = await Promise.all([
-            sbCount('accounts', 'select=id'),
+            sbCount('accounts', 'select=phone_key'),
             sbCount('ad_views', 'select=id'),
             sbCount('reviews', 'select=id'),
             sbCount('messages', 'select=id')
