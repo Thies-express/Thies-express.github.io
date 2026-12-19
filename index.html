@@ -1427,6 +1427,10 @@
       document.getElementById('closeAccountModalBtn').addEventListener('click', closeAccountModal);
       document.getElementById('cancelAccountModalBtn').addEventListener('click', closeAccountModal);
 
+      // Événements du formulaire de dépôt d'annonce
+      document.getElementById('openPostModalBtn').addEventListener('click', openPostModal);
+      document.getElementById('closePostModalBtn').addEventListener('click', closePostModal);
+
       accountForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const name = document.getElementById('accName').value.trim();
