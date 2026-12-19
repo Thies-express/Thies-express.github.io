@@ -1639,6 +1639,11 @@
                       ? `<span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-pine-600 text-white shadow-xs" title="Vendeur vérifié par l'administrateur">✓ Vérifié</span>`
                       : ''
                   }
+                  ${
+                    isAdminAuthenticated
+                      ? `<button type="button" data-admin-delete-ad="${escapeHTML(ad.id)}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-red-600 hover:bg-red-700 text-white shadow-xs cursor-pointer" title="Supprimer cette annonce (admin)">🗑️ Supprimer</button>`
+                      : ''
+                  }
                 </span>
               </div>
 
@@ -1672,6 +1677,13 @@
         adsGrid.querySelectorAll('[data-ad-id]').forEach((card) => {
           card.addEventListener('click', () => {
             openDetailModal(card.getAttribute('data-ad-id'));
+          });
+        });
+
+        adsGrid.querySelectorAll('[data-admin-delete-ad]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            deleteAdCompletely(btn.getAttribute('data-admin-delete-ad'));
           });
         });
       }
@@ -2289,14 +2301,7 @@
 
           adsContainer.querySelectorAll('[data-delete-ad]').forEach((btn) => {
             btn.addEventListener('click', () => {
-              const targetId = btn.getAttribute('data-delete-ad');
-              ads = ads.filter((item) => item.id !== targetId);
-              saveAds(ads);
-              sbDelete('ads', `id=eq.${encodeURIComponent(targetId)}`).catch((err) => console.error('Erreur suppression Supabase:', err));
-              recordTrafficEvent('moderation', `Annonce supprimée par l'admin (ID ${targetId})`);
-              renderAds();
-              renderAdminDashboard();
-              showToast('Annonce supprimée.');
+              deleteAdCompletely(btn.getAttribute('data-delete-ad'));
             });
           });
 
@@ -2854,6 +2859,20 @@
           showToast('Ajout impossible.');
         }
       });
+
+      // ===== Suppression d'annonce (admin, tous points d'entrée) =====
+      function deleteAdCompletely(id) {
+        const ad = ads.find((item) => item.id === id);
+        if (!ad) return;
+        if (!confirm(`Supprimer définitivement l'annonce « ${ad.title} » ?`)) return;
+        ads = ads.filter((item) => item.id !== id);
+        saveAds(ads);
+        sbDelete('ads', `id=eq.${encodeURIComponent(id)}`).catch((err) => console.error('Erreur suppression Supabase:', err));
+        recordTrafficEvent('moderation', `Annonce supprimée par l'admin (ID ${id})`);
+        renderAds();
+        if (isAdminAuthenticated && !adminModal.classList.contains('hidden')) renderAdminDashboard();
+        showToast('Annonce supprimée.');
+      }
 
       // ===== Blocage d'utilisateurs (admin) =====
       function isPhoneBlocked(phone) {
