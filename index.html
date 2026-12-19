@@ -95,7 +95,7 @@
           <svg class="w-4 h-4 text-terracotta-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
           </svg>
-          <span id="accountBtnLabel" class="truncate max-w-[110px] sm:max-w-[160px]">Créer un compte</span>
+          <span id="accountBtnLabel" class="truncate max-w-[110px] sm:max-w-[160px]">Se connecter</span>
         </button>
 
         <div id="connectedChip" class="hidden items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-pine-50 border border-pine-200 text-pine-800 text-[11px] sm:text-xs font-bold shrink-0">
@@ -1138,7 +1138,7 @@
           connectedChip.classList.remove('hidden');
           connectedChip.classList.add('flex');
         } else {
-          accountBtnLabel.textContent = 'Créer un compte';
+          accountBtnLabel.textContent = 'Se connecter';
           accountBtn.classList.remove('border-pine-300', 'bg-pine-50/70');
           connectedChip.classList.add('hidden');
           connectedChip.classList.remove('flex');
