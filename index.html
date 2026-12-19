@@ -939,8 +939,8 @@
           </div>
         </div>
 
-        <!-- Vendeurs vérifiés, top vues, quartiers -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Vendeurs vérifiés, top vues, quartiers, blocages -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-4">
           <div class="rounded-2xl border border-stone-200 bg-white overflow-hidden">
             <div class="px-4 py-3 bg-stone-50 border-b border-stone-200">
               <h4 class="text-sm font-bold text-stone-900">✓ Vendeurs vérifiés</h4>
@@ -969,6 +969,20 @@
             </div>
             <div id="districtStatsBox" class="divide-y divide-stone-100 max-h-48 overflow-y-auto text-xs">
               <!-- Injecté dynamiquement -->
+            </div>
+          </div>
+          <div class="rounded-2xl border border-stone-200 bg-white overflow-hidden">
+            <div class="px-4 py-3 bg-stone-50 border-b border-stone-200">
+              <h4 class="text-sm font-bold text-stone-900">🚫 Utilisateurs bloqués</h4>
+            </div>
+            <div class="p-3.5 space-y-2">
+              <div class="flex items-center gap-2">
+                <input id="newBlockedPhone" type="text" inputmode="tel" placeholder="Numéro à bloquer" class="flex-1 px-3 py-2 rounded-xl border border-stone-200 text-xs focus:outline-none focus:border-red-400" />
+                <button type="button" id="blockUserBtn" class="px-3 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer">Bloquer</button>
+              </div>
+              <div id="blockedUsersList" class="space-y-1.5 max-h-40 overflow-y-auto text-xs">
+                <!-- Injecté dynamiquement -->
+              </div>
             </div>
           </div>
         </div>
@@ -1079,6 +1093,7 @@
       let verifiedSellers = new Set();
       let currentContactAdId = null;
       let savedSearches = loadSavedSearches();
+      let blockedPhones = new Set();
 
       // Références DOM
       const adsGrid = document.getElementById('adsGrid');
@@ -2020,6 +2035,11 @@
 
         const phoneKey = normalizePhoneKey(phone);
         try {
+          if (blockedPhones.has(phoneKey)) {
+            accountErrorBox.textContent = 'Ce numéro de téléphone a été bloqué par un administrateur.';
+            accountErrorBox.classList.remove('hidden');
+            return;
+          }
           const existing = await sbSelect('accounts', `phone_key=eq.${encodeURIComponent(phoneKey)}&select=phone_key&limit=1`);
           if (existing && existing.length) {
             accountErrorBox.textContent = 'Un compte existe déjà avec ce numéro de téléphone. Utilisez l\'onglet « Se connecter ».';
@@ -2064,6 +2084,11 @@
           loginErrorBox.classList.remove('hidden');
           return;
         }
+        if (isPhoneBlocked(phone)) {
+          loginErrorBox.textContent = 'Ce compte a été bloqué par un administrateur.';
+          loginErrorBox.classList.remove('hidden');
+          return;
+        }
         currentAccount = { name: user.name, phone: user.phone, defaultPayment: user.default_payment };
         saveAccount(currentAccount);
         updateAccountUI();
@@ -2097,6 +2122,11 @@
 
         if (!title || Number.isNaN(price) || price < 0 || !seller || !phone || !paymentMethod || !description) {
           formErrorBox.textContent = 'Veuillez remplir tous les champs obligatoires avec un prix valide.';
+          formErrorBox.classList.remove('hidden');
+          return;
+        }
+        if (isPhoneBlocked(phone)) {
+          formErrorBox.textContent = 'Ce numéro de téléphone a été bloqué : publication d\'annonce impossible.';
           formErrorBox.classList.remove('hidden');
           return;
         }
@@ -2198,6 +2228,7 @@
         renderVerifiedSellersAdmin();
         renderTopViewedAds();
         renderDistrictStats();
+        renderBlockedUsersAdmin();
         loadAdminRemoteStats();
 
         const waveCount = ads.filter((a) => a.paymentMethod === 'Wave').length;
@@ -2251,13 +2282,23 @@
                 <div class="font-bold text-stone-900 truncate">${escapeHTML(ad.title)}</div>
                 <div class="text-stone-500 truncate">${escapeHTML(ad.category)} • ${formatFCFA(ad.price)} • ${escapeHTML(ad.seller)} (${escapeHTML(ad.paymentMethod || 'Espèces direct')})</div>
               </div>
-              <button
-                type="button"
-                data-delete-ad="${escapeHTML(ad.id)}"
-                class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-semibold shrink-0 cursor-pointer"
-              >
-                Supprimer
-              </button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  data-block-seller="${escapeHTML(normalizePhoneKey(ad.phone))}"
+                  class="px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-red-100 text-stone-700 font-semibold cursor-pointer"
+                  title="Bloquer le vendeur de cette annonce"
+                >
+                  🚫 Bloquer
+                </button>
+                <button
+                  type="button"
+                  data-delete-ad="${escapeHTML(ad.id)}"
+                  class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-semibold cursor-pointer"
+                >
+                  Supprimer
+                </button>
+              </div>
             </div>
           `).join('');
 
@@ -2271,6 +2312,24 @@
               renderAds();
               renderAdminDashboard();
               showToast('Annonce supprimée.');
+            });
+          });
+
+          adsContainer.querySelectorAll('[data-block-seller]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+              const key = btn.getAttribute('data-block-seller');
+              if (!key) {
+                showToast('Pas de numéro pour ce vendeur.');
+                return;
+              }
+              const ok = await blockPhone(key, '');
+              if (ok) {
+                renderBlockedUsersAdmin();
+                recordTrafficEvent('moderation', `Vendeur ${key} bloqué par l'admin`);
+                showToast('🚫 Vendeur bloqué.');
+              } else {
+                showToast('Blocage impossible.');
+              }
             });
           });
         }
@@ -2638,6 +2697,10 @@
           showToast('Veuillez indiquer un numéro de téléphone valide.');
           return;
         }
+        if (isPhoneBlocked(fromPhone)) {
+          showToast('Ce compte a été bloqué : envoi de message impossible.');
+          return;
+        }
         try {
           await sbInsert('messages', {
             ad_id: ad.id,
@@ -2807,6 +2870,90 @@
         }
       });
 
+      // ===== Blocage d'utilisateurs (admin) =====
+      function isPhoneBlocked(phone) {
+        const key = normalizePhoneKey(phone);
+        return Boolean(key) && blockedPhones.has(key);
+      }
+
+      async function loadBlockedUsers() {
+        try {
+          const rows = await sbSelect('blocked_users', 'select=phone_key&limit=2000');
+          blockedPhones = new Set(rows.map((row) => String(row.phone_key)));
+        } catch (err) {
+          console.error('Liste de blocage indisponible:', err);
+        }
+      }
+
+      async function blockPhone(key, reason) {
+        try {
+          await sbUpsert('blocked_users', { phone_key: key, reason: reason || '' });
+          blockedPhones.add(key);
+          return true;
+        } catch (err) {
+          console.error('Blocage impossible:', err);
+          return false;
+        }
+      }
+
+      async function unblockPhone(key) {
+        await sbDelete('blocked_users', `phone_key=eq.${encodeURIComponent(key)}`);
+        blockedPhones.delete(key);
+      }
+
+      function renderBlockedUsersAdmin() {
+        const list = document.getElementById('blockedUsersList');
+        if (!list) return;
+        if (!blockedPhones.size) {
+          list.innerHTML = '<div class="text-stone-500">Aucun utilisateur bloqué.</div>';
+          return;
+        }
+        list.innerHTML = [...blockedPhones]
+          .map(
+            (key) => `
+            <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-red-50 border border-red-200">
+              <span class="font-semibold text-stone-800">🚫 ${escapeHTML(key)}</span>
+              <button type="button" data-unblock="${escapeHTML(key)}" class="px-2 py-1 rounded-md bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 font-semibold cursor-pointer">Débloquer</button>
+            </div>
+          `
+          )
+          .join('');
+        list.querySelectorAll('[data-unblock]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            try {
+              await unblockPhone(btn.getAttribute('data-unblock'));
+              renderBlockedUsersAdmin();
+              recordTrafficEvent('moderation', `Utilisateur débloqué`);
+              showToast('Utilisateur débloqué.');
+            } catch (err) {
+              showToast('Action impossible.');
+            }
+          });
+        });
+      }
+
+      document.getElementById('blockUserBtn').addEventListener('click', async () => {
+        const input = document.getElementById('newBlockedPhone');
+        const key = normalizePhoneKey(input.value);
+        if (!key || key.length < 7) {
+          showToast('Numéro invalide.');
+          return;
+        }
+        if (blockedPhones.has(key)) {
+          showToast('Ce numéro est déjà bloqué.');
+          return;
+        }
+        const ok = await blockPhone(key, '');
+        if (ok) {
+          input.value = '';
+          renderBlockedUsersAdmin();
+          recordTrafficEvent('moderation', `Utilisateur bloqué par l'admin (${key})`);
+          showToast('🚫 Utilisateur bloqué.');
+        } else {
+          showToast('Blocage impossible.');
+        }
+      });
+
       // ===== Admin : top vues & quartiers =====
       function renderTopViewedAds() {
         const box = document.getElementById('topViewedAdsList');
@@ -2922,6 +3069,7 @@
       loadReviewsFromSupabase();
       loadVerifiedSellers();
       loadAdViewCounts();
+      loadBlockedUsers();
       openAdFromHash();
     })();
   </script>
