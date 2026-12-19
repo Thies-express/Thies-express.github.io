@@ -1276,6 +1276,7 @@
           seller: row.seller || '',
           phone: row.phone || '',
           district: row.district || '',
+          status: row.status || 'dispo',
           image: imageList[0] || '',
           images: imageList,
           description: row.description || '',
@@ -1296,6 +1297,7 @@
           seller: ad.seller || '',
           phone: ad.phone || '',
           district: ad.district || '',
+          status: ad.status || 'dispo',
           image: serializeAdImages(ad),
           description: ad.description || ''
         };
@@ -1624,11 +1626,16 @@
                   src="${escapeHTML(ad.image || 'https://placehold.co/600x400/ffedd5/9a3412?text=Expat+Thies')}"
                   alt="${escapeHTML(ad.title)}"
                   onerror="this.onerror=null;this.src='https://placehold.co/600x400/ffedd5/9a3412?text=Expat+Thies';"
-                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ${ad.status === 'vendu' ? 'opacity-60 grayscale' : ''}"
                 />
                 <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/95 text-stone-800 shadow-xs">
                   ${escapeHTML(ad.category)}
                 </span>
+                ${
+                  ad.status === 'vendu'
+                    ? `<span class="absolute inset-0 flex items-center justify-center pointer-events-none"><span class="px-4 py-1.5 rounded-xl bg-red-600/90 text-white text-base sm:text-lg font-extrabold tracking-widest -rotate-6 shadow-lg">VENDU</span></span>`
+                    : ''
+                }
                 <span class="absolute top-2.5 right-2.5 flex items-center gap-1.5">
                   ${
                     ad.badge
@@ -1689,11 +1696,11 @@
         });
       }
 
-      function openDetailModal(adId) {
+      function openDetailModal(adId, silent) {
         const ad = ads.find((item) => item.id === adId);
         if (!ad) return;
 
-        recordTrafficEvent('click', `Consultation annonce : "${ad.title}" (${formatFCFA(ad.price)})`);
+        if (!silent) recordTrafficEvent('click', `Consultation annonce : "${ad.title}" (${formatFCFA(ad.price)})`);
         recordAdView(ad.id);
 
         const cleanPhone = String(ad.phone || '').replace(/\D+/g, '');
@@ -1767,8 +1774,10 @@
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 ${
-                  currentAccount && currentAccount.name && ad.seller === currentAccount.name
-                    ? `<button type="button" id="editMyAdBtn" class="px-3.5 py-2 rounded-xl bg-terracotta-600 hover:bg-terracotta-700 text-white text-xs font-bold cursor-pointer">Modifier</button>`
+                  isAdOwner(ad)
+                    ? `<button type="button" id="editMyAdBtn" class="px-3.5 py-2 rounded-xl bg-terracotta-600 hover:bg-terracotta-700 text-white text-xs font-bold cursor-pointer">✏️ Modifier</button>
+                       <button type="button" id="toggleSoldBtn" class="px-3.5 py-2 rounded-xl ${ad.status === 'vendu' ? 'bg-stone-700 hover:bg-stone-800' : 'bg-pine-700 hover:bg-pine-800'} text-white text-xs font-bold cursor-pointer">${ad.status === 'vendu' ? '↩️ Remettre en vente' : '✅ Marquer vendu'}</button>
+                       <button type="button" id="deleteMyAdBtn" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer">🗑️ Supprimer</button>`
                     : ''
                 }
                 ${
@@ -1913,8 +1922,21 @@
             });
             recordTrafficEvent('publish', `Annonce modifiée par ${ad.seller} : "${ad.title}" (${ad.paymentMethod})`);
             renderAds();
-            openDetailModal(ad.id);
+            openDetailModal(ad.id, true);
             showToast('Votre annonce a été mise à jour.');
+          });
+        }
+
+        const toggleSoldBtn = document.getElementById('toggleSoldBtn');
+        if (toggleSoldBtn) {
+          toggleSoldBtn.addEventListener('click', () => setAdStatus(ad.id, ad.status === 'vendu' ? 'dispo' : 'vendu'));
+        }
+
+        const deleteMyAdBtn = document.getElementById('deleteMyAdBtn');
+        if (deleteMyAdBtn) {
+          deleteMyAdBtn.addEventListener('click', () => {
+            deleteAdCompletely(ad.id);
+            closeDetailModal();
           });
         }
       }
@@ -2862,6 +2884,31 @@
           showToast('Ajout impossible.');
         }
       });
+
+      // ===== Propriété d'une annonce & statut vendu =====
+      function isAdOwner(ad) {
+        if (!currentAccount) return false;
+        const mine = normalizePhoneKey(currentAccount.phone);
+        const theirs = normalizePhoneKey(ad.phone);
+        if (mine && theirs && mine === theirs) return true;
+        return Boolean(currentAccount.name) && ad.seller === currentAccount.name;
+      }
+
+      async function setAdStatus(adId, status) {
+        const ad = ads.find((item) => item.id === adId);
+        if (!ad) return;
+        ad.status = status;
+        saveAds(ads);
+        try {
+          await sbUpdate('ads', `id=eq.${encodeURIComponent(adId)}`, { status });
+        } catch (err) {
+          console.error('Supabase statut indisponible:', err);
+        }
+        renderAds();
+        recordTrafficEvent('click', `Annonce "${ad.title}" marquée ${status === 'vendu' ? 'VENDUE' : 'de nouveau en vente'}`);
+        showToast(status === 'vendu' ? '✅ Annonce marquée vendue.' : '↩️ Annonce remise en vente.');
+        openDetailModal(adId, true);
+      }
 
       // ===== Suppression d'annonce (admin, tous points d'entrée) =====
       function deleteAdCompletely(id) {
