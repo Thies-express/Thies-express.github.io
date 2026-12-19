@@ -98,6 +98,12 @@
           <span id="accountBtnLabel" class="truncate max-w-[110px] sm:max-w-[160px]">Créer un compte</span>
         </button>
 
+        <div id="connectedChip" class="hidden items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-pine-50 border border-pine-200 text-pine-800 text-[11px] sm:text-xs font-bold shrink-0">
+          <span class="hidden sm:inline">Connecté :</span>
+          <span id="connectedChipName" class="max-w-[80px] sm:max-w-[120px] truncate">—</span>
+          <button type="button" id="headerLogoutBtn" class="ml-1 px-2 py-1 rounded-lg bg-white border border-pine-200 hover:bg-pine-100 text-pine-800 font-semibold cursor-pointer" title="Se déconnecter">Déconnexion</button>
+        </div>
+
         <button
           type="button"
           id="openPostModalBtn"
@@ -1124,13 +1130,27 @@
       }
 
       function updateAccountUI() {
+        const connectedChip = document.getElementById('connectedChip');
         if (currentAccount && currentAccount.name) {
           accountBtnLabel.textContent = currentAccount.name;
           accountBtn.classList.add('border-pine-300', 'bg-pine-50/70');
+          document.getElementById('connectedChipName').textContent = currentAccount.name;
+          connectedChip.classList.remove('hidden');
+          connectedChip.classList.add('flex');
         } else {
           accountBtnLabel.textContent = 'Créer un compte';
           accountBtn.classList.remove('border-pine-300', 'bg-pine-50/70');
+          connectedChip.classList.add('hidden');
+          connectedChip.classList.remove('flex');
         }
+      }
+
+      function logoutAccount() {
+        currentAccount = null;
+        saveAccount(null);
+        updateAccountUI();
+        closeAccountModal();
+        showToast('Vous êtes déconnecté de votre compte vendeur.');
       }
 
       function openAccountModal() {
@@ -1580,13 +1600,8 @@
         openPostModal();
       });
 
-      document.getElementById('logoutAccountBtn').addEventListener('click', () => {
-        currentAccount = null;
-        saveAccount(null);
-        updateAccountUI();
-        closeAccountModal();
-        showToast('Vous êtes déconnecté de votre compte vendeur.');
-      });
+      document.getElementById('logoutAccountBtn').addEventListener('click', logoutAccount);
+      document.getElementById('headerLogoutBtn').addEventListener('click', logoutAccount);
 
       postAdForm.addEventListener('submit', async (e) => {
         e.preventDefault();
