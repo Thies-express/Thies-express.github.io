@@ -17,6 +17,22 @@
   <link rel="icon" type="image/png" href="icon-192.png" sizes="192x192" />
   <script src="tailwind-config.js"></script>
   <style>
+    /* Plein écran de la photo d'annonce */
+    #detailPhotoWrap:fullscreen {
+      background: #0c0a09;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #detailPhotoWrap:fullscreen #detailMainPhoto {
+      max-height: 100vh;
+      height: 100vh;
+      width: 100%;
+      object-fit: contain;
+    }
+    #detailPhotoWrap:fullscreen #detailThumbs {
+      display: none;
+    }
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }

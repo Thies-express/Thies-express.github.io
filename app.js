@@ -818,6 +818,19 @@
         });
       }
 
+      // Repli « plein écran » pour les navigateurs sans API Fullscreen (iOS)
+      function showPhotoLightbox(src) {
+        const overlay = document.createElement('div');
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(12,10,9,.97);display:flex;align-items:center;justify-content:center;cursor:zoom-out;';
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = 'Photo en plein écran';
+        img.style.cssText = 'max-width:100vw;max-height:100vh;object-fit:contain;';
+        overlay.appendChild(img);
+        overlay.addEventListener('click', () => overlay.remove());
+        document.body.appendChild(overlay);
+      }
+
       function openDetailModal(adId, silent) {
         const ad = ads.find((item) => item.id === adId);
         if (!ad) return;
@@ -831,17 +844,25 @@
         const adImages = (Array.isArray(ad.images) && ad.images.length ? ad.images : [ad.image]).filter(Boolean);
 
         detailModalContent.innerHTML = `
-          <div class="relative aspect-[16/9] max-h-72 w-full bg-stone-100 overflow-hidden">
+          <div class="relative w-full bg-stone-100" id="detailPhotoWrap">
             <img
               id="detailMainPhoto"
               src="${escapeHTML(adImages[0] || 'https://placehold.co/800x450/ffedd5/9a3412?text=Expat+Thies')}"
               alt="${escapeHTML(ad.title)}"
               data-fallback="https://placehold.co/800x450/ffedd5/9a3412?text=Expat+Thies"
-              class="w-full h-full object-cover"
+              class="block w-full h-auto max-h-[60vh] object-contain cursor-zoom-in"
             />
+            <button
+              type="button"
+              id="detailFullscreenBtn"
+              class="absolute top-3 left-3 h-9 px-3 rounded-full bg-stone-900/80 hover:bg-stone-900 text-white text-xs font-bold cursor-pointer"
+              aria-label="Voir la photo en plein écran"
+            >
+              Plein écran
+            </button>
             ${
               adImages.length > 1
-                ? `<div class="absolute bottom-2.5 left-2.5 right-2.5 flex gap-2 overflow-x-auto pb-1" id="detailThumbs">
+                ? `<div class="flex gap-2 overflow-x-auto p-2.5" id="detailThumbs">
                     ${adImages
                       .map(
                         (src, index) => `
@@ -992,6 +1013,38 @@
           });
         }
 
+        const fullscreenBtn = document.getElementById('detailFullscreenBtn');
+        if (fullscreenBtn) {
+          fullscreenBtn.addEventListener('click', () => {
+            const wrap = document.getElementById('detailPhotoWrap');
+            if (!wrap) return;
+            const src = document.getElementById('detailMainPhoto').src;
+            if (document.fullscreenElement) {
+              document.exitFullscreen().catch(() => {});
+            } else if (wrap.requestFullscreen) {
+              wrap.requestFullscreen().catch(() => showPhotoLightbox(src));
+            } else {
+              showPhotoLightbox(src);
+            }
+          });
+        }
+
+        const detailMainPhotoEl = document.getElementById('detailMainPhoto');
+        if (detailMainPhotoEl) {
+          detailMainPhotoEl.addEventListener('click', () => {
+            const wrap = document.getElementById('detailPhotoWrap');
+            if (!wrap) return;
+            const src = document.getElementById('detailMainPhoto').src;
+            if (document.fullscreenElement) {
+              document.exitFullscreen().catch(() => {});
+            } else if (wrap.requestFullscreen) {
+              wrap.requestFullscreen().catch(() => showPhotoLightbox(src));
+            } else {
+              showPhotoLightbox(src);
+            }
+          });
+        }
+
         const detailThumbs = document.getElementById('detailThumbs');
         if (detailThumbs) {
           detailThumbs.querySelectorAll('[data-thumb-index]').forEach((thumbBtn) => {
@@ -1030,6 +1083,9 @@
       }
 
       function closeDetailModal() {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
         detailModal.classList.add('hidden');
         document.body.style.overflow = '';
       }
