@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Expat Thiès</title>
+  <title>Thies-Express</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -73,14 +73,14 @@
   <!-- En-tête principal -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-stone-200 shadow-sm">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
-      <!-- Logo Expat Thiès -->
+      <!-- Logo Thies-Express -->
       <a href="#top" id="resetHomeLink" class="flex items-center gap-2.5 group shrink-0">
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-terracotta-500 to-terracotta-700 flex items-center justify-center text-white font-extrabold text-lg shadow-sm group-hover:scale-105 transition-transform">
-          ET
+          TE
         </div>
         <div class="leading-tight">
           <div class="text-lg sm:text-xl font-extrabold tracking-tight text-stone-900">
-            Expat <span class="text-terracotta-600">Thiès</span>
+            Thies-<span class="text-terracotta-600">Express</span>
           </div>
           <div class="text-[11px] font-medium text-stone-500 hidden xs:block">
             Tout vendre &amp; acheter à Thiès
@@ -318,7 +318,7 @@
   <footer class="bg-white border-t border-stone-200 mt-auto">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-500">
       <div class="font-semibold text-stone-700">
-        Expat Thiès — Petites annonces locales à Thiès, Sénégal
+        Thies-Express — Petites annonces locales à Thiès, Sénégal
       </div>
       <div class="flex flex-wrap items-center gap-3">
         <span>Paiements acceptés selon choix du vendeur : Wave • Orange Money • Espèces direct</span>
@@ -339,7 +339,7 @@
     <div class="bg-white rounded-2xl max-w-md w-full shadow-xl border border-stone-200 overflow-hidden">
       <div class="px-5 py-4 bg-stone-900 text-white flex items-center justify-between">
         <div>
-          <h3 id="accountModalTitle" class="text-base font-bold">Compte vendeur Expat Thiès</h3>
+          <h3 id="accountModalTitle" class="text-base font-bold">Compte vendeur Thies-Express</h3>
           <p class="text-xs text-stone-300">Obligatoire pour publier une annonce</p>
         </div>
         <button type="button" id="closeAccountModalBtn" class="p-1.5 rounded-lg text-stone-300 hover:text-white hover:bg-stone-800 cursor-pointer" aria-label="Fermer">
@@ -728,8 +728,8 @@
     <div class="min-h-full flex flex-col">
       <div class="sticky top-0 z-10 px-5 py-4 bg-stone-900 text-white flex items-center justify-between gap-3">
         <div>
-          <h3 class="text-base sm:text-lg font-bold">Mon profil vendeur — Expat Thiès</h3>
-          <p class="text-xs text-stone-300">Visibilité de vos annonces publiées • build v2.5</p>
+          <h3 class="text-base sm:text-lg font-bold">Mon profil vendeur — Thies-Express</h3>
+          <p class="text-xs text-stone-300">Visibilité de vos annonces publiées • build v2.6</p>
         </div>
         <button type="button" id="closeProfileBtn" class="px-3 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800 font-semibold cursor-pointer">← Retour au site</button>
       </div>
@@ -762,8 +762,8 @@
     <div class="bg-white w-full min-h-full">
       <div class="px-5 py-4 bg-stone-900 text-white flex items-center justify-between gap-3">
         <div>
-          <h3 class="text-base sm:text-lg font-bold">Espace Administrateur — Expat Thiès</h3>
-          <p class="text-xs text-stone-300">Accès réservé avec vos identifiants • Suivi du trafic • build v2.5</p>
+          <h3 class="text-base sm:text-lg font-bold">Espace Administrateur — Thies-Express</h3>
+          <p class="text-xs text-stone-300">Accès réservé avec vos identifiants • Suivi du trafic • build v2.6</p>
         </div>
         <button type="button" id="closeAdminModalBtn" class="px-3 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800 font-semibold cursor-pointer" aria-label="Fermer">
           ← Retour au site
@@ -1965,7 +1965,7 @@
                 }
                 ${
                   cleanPhone
-                    ? `<a href="https://wa.me/${escapeHTML(whatsappNumber)}?text=${encodeURIComponent('Bonjour ' + ad.seller + ', je suis intéressé par votre annonce sur Expat Thiès : ' + ad.title)}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-pine-700 hover:bg-pine-800 text-white text-xs font-bold">WhatsApp</a>`
+                    ? `<a href="https://wa.me/${escapeHTML(whatsappNumber)}?text=${encodeURIComponent('Bonjour ' + ad.seller + ', je suis intéressé par votre annonce sur Thies-Express : ' + ad.title)}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-pine-700 hover:bg-pine-800 text-white text-xs font-bold">WhatsApp</a>`
                     : ''
                 }
               </div>
@@ -2349,7 +2349,7 @@
           seller,
           phone,
           district,
-          image: imageList[0] || `https://placehold.co/600x400/ffedd5/9a3412?text=${encodeURIComponent('Expat Thies')}`,
+          image: imageList[0] || `https://placehold.co/600x400/ffedd5/9a3412?text=${encodeURIComponent('Thies-Express')}`,
           images: imageList,
           description
         };
@@ -2370,7 +2370,7 @@
         closePostModal();
         renderAds();
         notifySavedSearchesOfNewAd(newAd);
-        showToast('Votre annonce a bien été publiée sur Expat Thiès !');
+        showToast('Votre annonce a bien été publiée sur Thies-Express !');
       });
 
       // ===== Prévisualisation photos (max 5) =====
@@ -2638,7 +2638,7 @@
 
       document.getElementById('exportJsonBtn').addEventListener('click', () => {
         const payload = JSON.stringify({ exportedAt: new Date().toISOString(), ads, traffic }, null, 2);
-        triggerFileDownload('expat-thies-sauvegarde.json', payload, 'application/json;charset=utf-8');
+        triggerFileDownload('thies-express-sauvegarde.json', payload, 'application/json;charset=utf-8');
         showToast('Export JSON téléchargé.');
       });
 
@@ -2656,7 +2656,7 @@
           ad.date || ''
         ].map((val) => `"${String(val || '').replace(/"/g, '""')}"`).join(','));
         const csvContent = [headers.join(','), ...rows].join('\n');
-        triggerFileDownload('expat-thies-annonces.csv', csvContent, 'text/csv;charset=utf-8');
+        triggerFileDownload('thies-express-annonces.csv', csvContent, 'text/csv;charset=utf-8');
         showToast('Export CSV téléchargé.');
       });
 
@@ -2906,7 +2906,7 @@
             ad_id: ad.id,
             ad_title: ad.title,
             from_phone: fromPhone,
-            from_name: (currentAccount && currentAccount.name) || 'Acheteur Expat Thiès',
+            from_name: (currentAccount && currentAccount.name) || 'Acheteur Thies-Express',
             to_phone: normalizePhoneKey(ad.phone),
             to_name: ad.seller,
             body
@@ -2976,7 +2976,7 @@
 
       function shareAd(ad) {
         const url = adShareUrl(ad.id);
-        const text = `Expat Thiès — ${ad.title} : ${formatFCFA(ad.price)}`;
+        const text = `Thies-Express — ${ad.title} : ${formatFCFA(ad.price)}`;
         if (navigator.share) {
           navigator.share({ title: text, text, url }).catch(() => {});
           return;
@@ -3383,7 +3383,7 @@
       window.addEventListener('hashchange', openAdFromHash);
 
       // Initialisation
-      recordTrafficEvent('visit', 'Ouverture de la plateforme Expat Thiès');
+      recordTrafficEvent('visit', 'Ouverture de la plateforme Thies-Express');
       recordVisitGlobal();
       updateAccountUI();
       renderCategoryPills();
