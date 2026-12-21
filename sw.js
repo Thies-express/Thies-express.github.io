@@ -1,5 +1,5 @@
 // Service Worker — Expat Thiès (cache offline basique)
-const CACHE_NAME = 'expat-thies-v2';
+const CACHE_NAME = 'expat-thies-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -7,7 +7,9 @@ const CORE_ASSETS = [
   './tailwind-config.js',
   './manifest.webmanifest',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  './logo.png',
+  './favicon-32.png'
 ];
 
 self.addEventListener('install', (event) => {
