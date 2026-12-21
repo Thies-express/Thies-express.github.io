@@ -7,7 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#c2410c" />
   <link rel="apple-touch-icon" href="icon-192.png" />
@@ -16,7 +16,7 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
+            sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
           },
           colors: {
             terracotta: {
@@ -51,12 +51,21 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
+    body {
+      background-image:
+        radial-gradient(1100px 420px at 88% -60px, rgb(255 237 213 / .75), transparent 65%),
+        radial-gradient(800px 380px at -80px 240px, rgb(236 253 245 / .9), transparent 60%);
+      background-attachment: fixed;
+    }
+    header { box-shadow: 0 6px 24px -12px rgb(0 0 0 / .12); }
+    .lift-card { transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease; }
+    .lift-card:hover { transform: translateY(-4px); box-shadow: 0 16px 34px -16px rgb(120 53 15 / .25); }
   </style>
 </head>
 <body class="bg-stone-50 text-stone-900 font-sans antialiased selection:bg-terracotta-200 selection:text-terracotta-900 min-h-screen flex flex-col">
 
   <!-- Barre supérieure d'identité locale -->
-  <div class="bg-stone-900 text-stone-200 text-xs">
+  <div class="bg-gradient-to-r from-stone-900 via-stone-900 to-terracotta-900 text-stone-200 text-xs">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 truncate">
         <span class="inline-block w-2 h-2 rounded-full bg-pine-500 shrink-0"></span>
@@ -133,14 +142,14 @@
   </header>
 
   <!-- Bannière de recherche et filtres (sans filtre quartier) -->
-  <section id="top" class="bg-gradient-to-b from-terracotta-50/90 via-white to-stone-50 border-b border-stone-200/80">
+  <section id="top" class="bg-gradient-to-b from-terracotta-100/70 via-orange-50/50 to-stone-50 border-b border-stone-200/80">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-5">
       <div class="max-w-3xl mb-5">
         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-terracotta-100 text-terracotta-800 mb-2">
           Marketplace locale de Thiès
         </span>
-        <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-stone-900">
-          Trouvez ou vendez de tout à <span class="text-terracotta-600">Thiès</span>
+        <h1 class="text-3xl sm:text-4xl lg:text-[2.75rem] leading-tight font-extrabold tracking-tight text-stone-900">
+          Trouvez ou vendez de tout à <span class="bg-gradient-to-r from-terracotta-600 to-amber-600 bg-clip-text text-transparent">Thiès</span>
         </h1>
         <p class="text-sm sm:text-base text-stone-600 mt-1.5">
           Téléphones, véhicules, immobilier, électroménager, mode, agroalimentaire, BTP et services — publiez avec votre compte vendeur et choisissez votre mode de paiement.
@@ -148,7 +157,7 @@
       </div>
 
       <!-- Barre de recherche principale -->
-      <form id="searchFilterForm" class="bg-white p-2.5 sm:p-3 rounded-2xl border border-stone-200 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-2.5">
+      <form id="searchFilterForm" class="bg-white/90 p-3 sm:p-3.5 rounded-3xl border border-stone-200/80 shadow-lg shadow-orange-100/70 backdrop-blur grid grid-cols-1 md:grid-cols-12 gap-2.5">
         <div class="md:col-span-5 relative">
           <label for="searchInput" class="sr-only">Rechercher un produit ou service</label>
           <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -729,7 +738,7 @@
       <div class="sticky top-0 z-10 px-5 py-4 bg-stone-900 text-white flex items-center justify-between gap-3">
         <div>
           <h3 class="text-base sm:text-lg font-bold">Mon profil vendeur — Thies-Express</h3>
-          <p class="text-xs text-stone-300">Visibilité de vos annonces publiées • build v2.6</p>
+          <p class="text-xs text-stone-300">Visibilité de vos annonces publiées • build v2.7</p>
         </div>
         <button type="button" id="closeProfileBtn" class="px-3 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800 font-semibold cursor-pointer">← Retour au site</button>
       </div>
@@ -763,7 +772,7 @@
       <div class="px-5 py-4 bg-stone-900 text-white flex items-center justify-between gap-3">
         <div>
           <h3 class="text-base sm:text-lg font-bold">Espace Administrateur — Thies-Express</h3>
-          <p class="text-xs text-stone-300">Accès réservé avec vos identifiants • Suivi du trafic • build v2.6</p>
+          <p class="text-xs text-stone-300">Accès réservé avec vos identifiants • Suivi du trafic • build v2.7</p>
         </div>
         <button type="button" id="closeAdminModalBtn" class="px-3 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800 font-semibold cursor-pointer" aria-label="Fermer">
           ← Retour au site
@@ -1797,7 +1806,7 @@
           return `
             <article
               data-ad-id="${escapeHTML(ad.id)}"
-              class="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs hover:shadow-md hover:border-terracotta-300 transition-all flex flex-col cursor-pointer group"
+              class="lift-card bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs hover:shadow-lg hover:border-terracotta-300 flex flex-col cursor-pointer group"
             >
               <div class="relative aspect-[16/10] bg-stone-100 overflow-hidden">
                 <img
