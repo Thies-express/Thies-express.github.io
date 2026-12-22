@@ -169,9 +169,15 @@
         );
       }
 
+      async function sbError(table, action, res) {
+        let detail = '';
+        try { const body = await res.json(); detail = body.message ? ' — ' + body.message : ''; } catch (e) { /* réponse non JSON */ }
+        return new Error(`Supabase ${action} ${table} (${res.status})${detail}`);
+      }
+
       async function sbSelect(table, query) {
         const res = await fetch(`${SB_URL}/rest/v1/${table}?${query}`, { headers: sbHeaders() });
-        if (!res.ok) throw new Error('Supabase lecture ' + table + ' (' + res.status + ')');
+        if (!res.ok) throw await sbError(table, 'lecture', res);
         return res.json();
       }
 
@@ -191,7 +197,7 @@
           headers: sbHeaders({ Prefer: 'return=representation' }),
           body: JSON.stringify(row)
         });
-        if (!res.ok) throw new Error('Supabase écriture ' + table + ' (' + res.status + ')');
+        if (!res.ok) throw await sbError(table, 'écriture', res);
         return res.json();
       }
 
@@ -1239,7 +1245,7 @@
           await sbInsert('accounts', { phone_key: phoneKey, name, phone, password_hash: await hashSecret(password), default_payment: defaultPayment });
         } catch (err) {
           console.error('Erreur création compte:', err);
-          accountErrorBox.textContent = 'Création du compte impossible : vérifiez votre connexion internet.';
+          accountErrorBox.textContent = 'Création du compte impossible : ' + (err && err.message ? err.message : 'vérifiez votre connexion internet') + '.';
           accountErrorBox.classList.remove('hidden');
           return;
         }
@@ -1264,7 +1270,7 @@
           user = rows && rows.length ? rows[0] : null;
         } catch (err) {
           console.error('Erreur connexion:', err);
-          loginErrorBox.textContent = 'Connexion impossible : vérifiez votre connexion internet.';
+          loginErrorBox.textContent = 'Connexion impossible : ' + (err && err.message ? err.message : 'vérifiez votre connexion internet') + '.';
           loginErrorBox.classList.remove('hidden');
           return;
         }
