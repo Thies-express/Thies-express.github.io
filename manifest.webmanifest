@@ -1,7 +1,7 @@
 {
   "name": "Thies-Express",
   "short_name": "ThiesExpress",
-  "description": "Annonces entre expatriés et locaux à Thiès : logement, meubles, services, emploi.",
+  "description": "Petites annonces à Thiès : véhicules, immobilier, téléphones, électroménager, mode et services.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",

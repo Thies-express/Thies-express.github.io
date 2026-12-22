@@ -1,4 +1,4 @@
--- Expat Thiès — v1.2 e-commerce : quartier, avis, messagerie, vendeurs vérifiés, vues
+-- Thies-Express — v1.2 e-commerce : quartier, avis, messagerie, vendeurs vérifiés, vues
 -- À coller dans le SQL Editor de Supabase (nouvel onglet, une requête à la fois si besoin), puis "Run"
 
 -- 1) Colonne quartier sur les annonces

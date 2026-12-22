@@ -1,4 +1,4 @@
--- Schéma Expat Thiès — à coller dans le SQL Editor de Supabase puis "Run"
+-- Schéma Thies-Express — à coller dans le SQL Editor de Supabase puis "Run"
 
 -- Table des annonces
 create table if not exists public.ads (

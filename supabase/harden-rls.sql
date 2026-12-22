@@ -1,4 +1,4 @@
--- Expat Thiès — Durcissement sécurité (v1.5)
+-- Thies-Express — Durcissement sécurité (v1.5)
 -- À exécuter dans le SQL Editor de Supabase, puis "Run".
 -- Objectif : limiter le spam/abus possibles via la clé publique (anon),
 -- sans casser le fonctionnement actuel du site.

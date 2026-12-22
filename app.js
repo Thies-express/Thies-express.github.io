@@ -11,11 +11,32 @@
     }, true);
 
     (function () {
-      const STORAGE_ADS_KEY = 'expat_thies_ads_v2';
-      const STORAGE_ACCOUNT_KEY = 'expat_thies_account_v1';
-      const STORAGE_USERS_KEY = 'expat_thies_users_v1';
-      const STORAGE_TRAFFIC_KEY = 'expat_thies_traffic_v1';
-      const STORAGE_ADMIN_CREDS_KEY = 'expat_thies_admin_creds_v1';
+      const STORAGE_ADS_KEY = 'thies_express_ads_v2';
+      const STORAGE_ACCOUNT_KEY = 'thies_express_account_v1';
+      const STORAGE_USERS_KEY = 'thies_express_users_v1';
+      const STORAGE_TRAFFIC_KEY = 'thies_express_traffic_v1';
+      const STORAGE_ADMIN_CREDS_KEY = 'thies_express_admin_creds_v1';
+      const STORAGE_SAVED_SEARCHES_KEY = 'thiesExpressSavedSearches';
+
+      // Migration unique : copie les anciennes clés « expat_thies_* »
+      // vers les nouvelles clés « thies_express_* » avant tout chargement,
+      // pour ne perdre ni les annonces en cache ni la session admin.
+      try {
+        [
+          ['expat_thies_ads_v2', STORAGE_ADS_KEY],
+          ['expat_thies_account_v1', STORAGE_ACCOUNT_KEY],
+          ['expat_thies_users_v1', STORAGE_USERS_KEY],
+          ['expat_thies_traffic_v1', STORAGE_TRAFFIC_KEY],
+          ['expat_thies_admin_creds_v1', STORAGE_ADMIN_CREDS_KEY],
+          ['expatThiesSavedSearches', STORAGE_SAVED_SEARCHES_KEY]
+        ].forEach(([legacyKey, newKey]) => {
+          const legacyValue = localStorage.getItem(legacyKey);
+          if (legacyValue !== null && localStorage.getItem(newKey) === null) {
+            localStorage.setItem(newKey, legacyValue);
+          }
+          localStorage.removeItem(legacyKey);
+        });
+      } catch (err) { /* localStorage indisponible : on continue sans migration */ }
       const SB_URL = 'https://dsdcofgwbnmafziwnytc.supabase.co';
       const SB_KEY = 'sb_publishable_jBmaDnAuQXTvDPK75nk0Sg_vIw3FSQx';
       const ADMIN_MAX_ATTEMPTS = 4;
@@ -417,6 +438,11 @@
           traffic.logs = traffic.logs.slice(0, 60);
         }
         saveTraffic();
+        // Journal GLOBAL : chaque visiteur envoie son événement à Supabase,
+        // pour que l'admin voie l'activité de tous, pas seulement la sienne.
+        sbInsert('traffic_events', { type, detail }).catch((err) =>
+          console.error('Journal global indisponible:', err)
+        );
         if (isAdminAuthenticated && !adminModal.classList.contains('hidden')) {
           renderAdminDashboard();
         }
@@ -745,9 +771,9 @@
             >
               <div class="relative aspect-[16/10] bg-stone-100 overflow-hidden">
                 <img
-                  src="${escapeHTML(ad.image || 'https://placehold.co/600x400/ffedd5/9a3412?text=Expat+Thies')}"
+                  src="${escapeHTML(ad.image || 'https://placehold.co/600x400/ffedd5/9a3412?text=Thies-Express')}"
                   alt="${escapeHTML(ad.title)}"
-                  data-fallback="https://placehold.co/600x400/ffedd5/9a3412?text=Expat+Thies"
+                  data-fallback="https://placehold.co/600x400/ffedd5/9a3412?text=Thies-Express"
                   class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ${ad.status === 'vendu' ? 'opacity-60 grayscale' : ''}"
                 />
                 <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/95 text-stone-800 shadow-xs">
@@ -847,9 +873,9 @@
           <div class="relative w-full bg-stone-100" id="detailPhotoWrap">
             <img
               id="detailMainPhoto"
-              src="${escapeHTML(adImages[0] || 'https://placehold.co/800x450/ffedd5/9a3412?text=Expat+Thies')}"
+              src="${escapeHTML(adImages[0] || 'https://placehold.co/800x450/ffedd5/9a3412?text=Thies-Express')}"
               alt="${escapeHTML(ad.title)}"
-              data-fallback="https://placehold.co/800x450/ffedd5/9a3412?text=Expat+Thies"
+              data-fallback="https://placehold.co/800x450/ffedd5/9a3412?text=Thies-Express"
               class="block w-full h-auto max-h-[60vh] object-contain cursor-zoom-in"
             />
             <button
@@ -1419,6 +1445,39 @@
         renderPhotoPreview();
       });
 
+      // Journal global : dernières actions de TOUS les visiteurs (Supabase).
+      // Repli sur le journal local si la table n'est pas encore créée.
+      async function loadGlobalTrafficLog(logContainer) {
+        try {
+          const rows = await sbSelect('traffic_events', 'select=type,detail,created_at&order=created_at.desc&limit=60');
+          if (!Array.isArray(rows)) return;
+          const typeBadges = {
+            visit: { label: 'Visite', cls: 'bg-stone-100 text-stone-700' },
+            click: { label: 'Clic', cls: 'bg-pine-50 text-pine-700' },
+            search: { label: 'Recherche', cls: 'bg-sky-50 text-sky-700' },
+            publish: { label: 'Publication', cls: 'bg-terracotta-50 text-terracotta-700' },
+            moderation: { label: 'Modération', cls: 'bg-red-50 text-red-700' }
+          };
+          logContainer.innerHTML = rows.length ? rows.map((item) => {
+            const badge = typeBadges[item.type] || { label: 'Activité', cls: 'bg-stone-100 text-stone-700' };
+            const time = item.created_at
+              ? new Date(item.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+              : '';
+            return `
+              <div class="px-4 py-2.5 flex items-start justify-between gap-2.5 hover:bg-stone-50/70">
+                <div class="flex items-start gap-2 min-w-0">
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 mt-0.5 ${badge.cls}">${badge.label}</span>
+                  <span class="text-stone-800 leading-snug">${escapeHTML(item.detail)}</span>
+                </div>
+                <span class="text-stone-400 font-medium shrink-0">${escapeHTML(time)}</span>
+              </div>`;
+          }).join('') : `<div class="p-4 text-stone-500">Aucune activité enregistrée pour l'instant.</div>`;
+        } catch (err) {
+          console.error('Journal global indisponible, affichage local:', err);
+          // Repli : garder le rendu local déjà effectué par renderAdminDashboard.
+        }
+      }
+
       // Logique Espace Administrateur
       function renderAdminDashboard() {
         document.getElementById('adminCurrentUserLabel').textContent = (adminCreds && adminCreds.username) || 'administrateur';
@@ -1452,8 +1511,10 @@
         `;
 
         const logContainer = document.getElementById('trafficLogList');
+        // Journal global (Supabase) : remplace le journal local ci-dessous.
+        loadGlobalTrafficLog(logContainer);
         if (!traffic.logs || traffic.logs.length === 0) {
-          logContainer.innerHTML = `<div class="p-4 text-stone-500">Aucune activité enregistrée pour l'instant.</div>`;
+          logContainer.innerHTML = `<div class="p-4 text-stone-500">Chargement du journal global…</div>`;
         } else {
           const typeBadges = {
             visit: { label: 'Visite', cls: 'bg-stone-100 text-stone-700' },
@@ -1760,7 +1821,7 @@
       // ===== Recherches enregistrées (localStorage) =====
       function loadSavedSearches() {
         try {
-          const raw = localStorage.getItem('expatThiesSavedSearches');
+          const raw = localStorage.getItem(STORAGE_SAVED_SEARCHES_KEY);
           return raw ? JSON.parse(raw) : [];
         } catch (err) {
           return [];
@@ -1769,7 +1830,7 @@
 
       function persistSavedSearches() {
         try {
-          localStorage.setItem('expatThiesSavedSearches', JSON.stringify(savedSearches));
+          localStorage.setItem(STORAGE_SAVED_SEARCHES_KEY, JSON.stringify(savedSearches));
         } catch (err) {
           console.error('Erreur sauvegarde recherches:', err);
         }

@@ -1,4 +1,4 @@
--- Table du compteur de visites global (Expat Thiès)
+-- Table du compteur de visites global (Thies-Express)
 create table if not exists public.visits (
   id bigint generated always as identity primary key,
   kind text not null default 'visit',

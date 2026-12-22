@@ -1,4 +1,4 @@
--- Expat Thiès — v1.4 : liste de blocage administrateur
+-- Thies-Express — v1.4 : liste de blocage administrateur
 -- À coller dans le SQL Editor de Supabase, puis "Run"
 
 create table if not exists public.blocked_users (
