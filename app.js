@@ -39,6 +39,39 @@
       } catch (err) { /* localStorage indisponible : on continue sans migration */ }
       const SB_URL = 'https://dsdcofgwbnmafziwnytc.supabase.co';
       const SB_KEY = 'sb_publishable_jBmaDnAuQXTvDPK75nk0Sg_vIw3FSQx';
+      const AUTH_SESSION_KEY = 'thies_express_auth_session';
+
+      // ===== Supabase Auth (e-mail/mot de passe) — nouveaux comptes =====
+      function loadAuthSession() {
+        try { return JSON.parse(localStorage.getItem(AUTH_SESSION_KEY) || 'null'); } catch (e) { return null; }
+      }
+      function saveAuthSession(session) {
+        try {
+          if (session) localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(session));
+          else localStorage.removeItem(AUTH_SESSION_KEY);
+        } catch (e) { /* stockage indisponible */ }
+      }
+      async function authRequest(path, body) {
+        const res = await fetch(`${SB_URL}/auth/v1/${path}`, {
+          method: 'POST',
+          headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error_description || data.msg || data.message || `Auth (${res.status})`);
+        return data;
+      }
+      async function signUpAuth(email, password) {
+        const data = await authRequest('signup', { email, password });
+        if (data.access_token) saveAuthSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: data.user });
+        return data.user;
+      }
+      async function signInAuth(email, password) {
+        const data = await authRequest('token?grant_type=password', { email, password });
+        saveAuthSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: data.user });
+        return data.user;
+      }
+      function signOutAuth() { saveAuthSession(null); }
       const ADMIN_MAX_ATTEMPTS = 4;
       const ADMIN_LOCKOUT_MS = 2 * 60 * 1000;
 
@@ -163,8 +196,9 @@
       }
 
       function sbHeaders(extra) {
+        const session = loadAuthSession();
         return Object.assign(
-          { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
+          { apikey: SB_KEY, Authorization: 'Bearer ' + (session && session.access_token ? session.access_token : SB_KEY), 'Content-Type': 'application/json' },
           extra || {}
         );
       }
@@ -319,7 +353,8 @@
           district: ad.district || '',
           status: ad.status || 'dispo',
           image: serializeAdImages(ad),
-          description: ad.description || ''
+          description: ad.description || '',
+          user_id: (loadAuthSession() && loadAuthSession().user && loadAuthSession().user.id) || null
         };
       }
 
@@ -498,6 +533,7 @@
       }
 
       function logoutAccount() {
+        signOutAuth();
         currentAccount = null;
         saveAccount(null);
         updateAccountUI();
@@ -1229,8 +1265,31 @@
           return;
         }
 
+        const email = (document.getElementById('accEmail') && document.getElementById('accEmail').value.trim()) || '';
         const phoneKey = normalizePhoneKey(phone);
         try {
+          if (blockedPhones.has(phoneKey)) {
+            accountErrorBox.textContent = 'Ce numéro de téléphone a été bloqué par un administrateur.';
+            accountErrorBox.classList.remove('hidden');
+            return;
+          }
+          // Nouveau compte sécurisé (Supabase Auth) si un e-mail est fourni.
+          if (email) {
+            const authUser = await signUpAuth(email, password);
+            await sbInsert('accounts', {
+              phone_key: phoneKey, name, phone, email,
+              user_id: authUser && authUser.id ? authUser.id : null,
+              password_hash: '', default_payment: defaultPayment
+            });
+            currentAccount = { name, phone, defaultPayment };
+            saveAccount(currentAccount);
+            updateAccountUI();
+            accountForm.reset();
+            closeAccountModal();
+            showToast(`Compte sécurisé activé pour ${name}.`);
+            openPostModal();
+            return;
+          }
           if (blockedPhones.has(phoneKey)) {
             accountErrorBox.textContent = 'Ce numéro de téléphone a été bloqué par un administrateur.';
             accountErrorBox.classList.remove('hidden');
@@ -1264,6 +1323,26 @@
         const phone = document.getElementById('loginPhone').value.trim();
         const password = document.getElementById('loginPassword').value;
         const loginErrorBox = document.getElementById('loginErrorBox');
+        // Connexion par e-mail (Supabase Auth) si un @ est saisi.
+        if (phone.includes('@')) {
+          try {
+            const authUser = await signInAuth(phone, password);
+            const rows = await sbSelect('accounts', `email=eq.${encodeURIComponent(phone)}&select=name,phone,default_payment&limit=1`);
+            const row = rows && rows.length ? rows[0] : null;
+            currentAccount = { name: (row && row.name) || (authUser && authUser.email) || phone, phone: (row && row.phone) || '', defaultPayment: (row && row.default_payment) || 'Wave' };
+            saveAccount(currentAccount);
+            updateAccountUI();
+            loginForm.reset();
+            closeAccountModal();
+            showToast(`Content de vous revoir, ${currentAccount.name} !`);
+            openPostModal();
+          } catch (err) {
+            console.error('Erreur connexion e-mail:', err);
+            loginErrorBox.textContent = 'E-mail ou mot de passe incorrect. (' + (err && err.message ? err.message : 'erreur inconnue') + ')';
+            loginErrorBox.classList.remove('hidden');
+          }
+          return;
+        }
         let user = null;
         try {
           const rows = await sbSelect('accounts', `phone_key=eq.${encodeURIComponent(normalizePhoneKey(phone))}&select=name,phone,password_hash,default_payment&limit=1`);
