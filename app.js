@@ -1275,6 +1275,20 @@
           return;
         }
         const passwordHash = await hashSecret(password);
+        // Récupération après perte des mots de passe (colonne restaurée vide) :
+        // le premier essai de connexion définit le nouveau mot de passe.
+        if (user && !user.password_hash) {
+          try {
+            await sbUpdate('accounts', `phone_key=eq.${encodeURIComponent(normalizePhoneKey(phone))}`, { password_hash: passwordHash });
+            user.password_hash = passwordHash;
+            showToast('Nouveau mot de passe défini pour votre compte.');
+          } catch (err) {
+            console.error('Réinitialisation mot de passe impossible:', err);
+            loginErrorBox.textContent = 'Réinitialisation impossible : ' + (err && err.message ? err.message : 'erreur inconnue') + '.';
+            loginErrorBox.classList.remove('hidden');
+            return;
+          }
+        }
         if (!user || user.password_hash !== passwordHash) {
           loginErrorBox.textContent = 'Téléphone ou mot de passe incorrect.';
           loginErrorBox.classList.remove('hidden');
@@ -1646,7 +1660,14 @@
           const adminKey = 'admin:' + adminUser.toLowerCase();
           const rows = await sbSelect('accounts', `phone_key=eq.${encodeURIComponent(adminKey)}&select=password_hash&limit=1`);
           if (rows && rows.length) {
-            authenticated = enteredHash === rows[0].password_hash;
+            if (!rows[0].password_hash) {
+              // Mot de passe admin perdu (colonne restaurée vide) : réinitialisation.
+              await sbUpsert('accounts', [{ phone_key: adminKey, name: adminUser, phone: '', password_hash: enteredHash, default_payment: '' }]);
+              authenticated = true;
+              showToast('Mot de passe administrateur réinitialisé.');
+            } else {
+              authenticated = enteredHash === rows[0].password_hash;
+            }
           } else {
             // Tout premier accès : cet identifiant devient administrateur (à faire immédiatement)
             await sbUpsert('accounts', [{ phone_key: adminKey, name: adminUser, phone: '', password_hash: enteredHash, default_payment: '' }]);
