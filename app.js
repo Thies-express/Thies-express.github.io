@@ -523,7 +523,14 @@
           connectedChip.classList.remove('hidden');
           connectedChip.classList.add('flex');
           if (profileBtn) profileBtn.classList.remove('hidden');
+          const bell = document.getElementById('messagesBellBtn');
+          if (bell) bell.classList.remove('hidden');
+          startMessageNotifications();
         } else {
+          const bell = document.getElementById('messagesBellBtn');
+          if (bell) bell.classList.add('hidden');
+          setMessagesBadge(0);
+          stopMessageNotifications();
           accountBtnLabel.textContent = 'Se connecter';
           accountBtn.classList.remove('border-pine-300', 'bg-pine-50/70');
           connectedChip.classList.add('hidden');
@@ -711,6 +718,64 @@
       }
 
       document.getElementById('refreshProfileMessagesBtn')?.addEventListener('click', loadProfileMessages);
+
+      // ===== Notifications de messages (badge + toast + bip) =====
+      let messagesPollTimer = null;
+      function messagesSeenKey() { return `thies_express_last_seen_messages_${normalizePhoneKey(currentAccount && currentAccount.phone)}`; }
+      function setMessagesBadge(count) {
+        ['messagesBadge', 'profileMessagesBadge'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.textContent = String(count);
+          el.classList.toggle('hidden', !count);
+        });
+      }
+      function playMessageBeep() {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator(); const gain = ctx.createGain();
+          osc.frequency.value = 880; osc.type = 'sine';
+          gain.gain.setValueAtTime(0.08, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+          osc.connect(gain).connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.25);
+        } catch (e) { /* audio indisponible */ }
+      }
+      async function checkNewMessages(isInitial) {
+        if (!currentAccount || !currentAccount.phone) return;
+        try {
+          const rows = await sbSelect('messages', `to_phone=eq.${encodeURIComponent(normalizePhoneKey(currentAccount.phone))}&order=created_at.desc&limit=50`);
+          const lastSeen = localStorage.getItem(messagesSeenKey());
+          const unread = lastSeen ? rows.filter((m) => new Date(m.created_at) > new Date(lastSeen)) : rows;
+          setMessagesBadge(unread.length);
+          if (!isInitial && unread.length && document.getElementById('profilePage')?.classList.contains('hidden')) {
+            const latest = unread[0];
+            showToast(`💬 Nouveau message de ${latest.from_name || 'un client'} : ${String(latest.body || '').slice(0, 60)}`);
+            playMessageBeep();
+          }
+        } catch (err) { console.error('Notifications messages indisponibles:', err); }
+      }
+      function startMessageNotifications() {
+        if (messagesPollTimer) return;
+        checkNewMessages(true);
+        messagesPollTimer = setInterval(() => checkNewMessages(false), 30000);
+      }
+      function stopMessageNotifications() {
+        if (messagesPollTimer) { clearInterval(messagesPollTimer); messagesPollTimer = null; }
+      }
+      // Ouverture du profil = messages lus.
+      const _openProfilePage = openProfilePage;
+      openProfilePage = function () {
+        _openProfilePage();
+        if (currentAccount && currentAccount.phone) {
+          localStorage.setItem(messagesSeenKey(), new Date().toISOString());
+          setMessagesBadge(0);
+        }
+      };
+      document.getElementById('messagesBellBtn')?.addEventListener('click', () => {
+        if (currentAccount && currentAccount.phone) localStorage.setItem(messagesSeenKey(), new Date().toISOString());
+        setMessagesBadge(0);
+        openProfilePage();
+      });
 
       document.getElementById('openProfileBtn').addEventListener('click', openProfilePage);
       document.getElementById('closeProfileBtn').addEventListener('click', closeProfilePage);

@@ -98,6 +98,19 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h10m-6 6h10" />
           </svg>
           <span>Mon profil</span>
+          <span id="profileMessagesBadge" class="hidden min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-[11px] leading-5 text-center font-extrabold">0</span>
+        </button>
+
+        <button
+          type="button"
+          id="messagesBellBtn"
+          title="Notifications de messages"
+          class="hidden relative inline-flex items-center justify-center w-10 h-10 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 transition-colors cursor-pointer shrink-0"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2a2 2 0 01-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+          </svg>
+          <span id="messagesBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-[11px] leading-5 text-center font-extrabold">0</span>
         </button>
 
         <div id="connectedChip" class="hidden items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-pine-50 border border-pine-200 text-pine-800 text-[11px] sm:text-xs font-bold shrink-0">
