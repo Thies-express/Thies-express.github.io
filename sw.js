@@ -1,5 +1,5 @@
 // Service Worker — Thies-Express (cache offline basique)
-const CACHE_NAME = 'thies-express-v5';
+const CACHE_NAME = 'thies-express-v6';
 const CORE_ASSETS = [
   './',
   './index.html',

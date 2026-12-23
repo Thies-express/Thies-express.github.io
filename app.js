@@ -2772,6 +2772,60 @@
         });
       })();
 
+      // ===== Installation de l'application mobile (PWA) =====
+      (function () {
+        const banner = document.getElementById('installAppBanner');
+        const installBtn = document.getElementById('installAppBtn');
+        const closeBtn = document.getElementById('installAppCloseBtn');
+        const textEl = document.getElementById('installAppText');
+        if (!banner || !installBtn) return;
+
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        const isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+        const HIDE_KEY = 'thies_express_install_hide_v1';
+        if (isStandalone || localStorage.getItem(HIDE_KEY)) return;
+
+        let deferredPrompt = null;
+
+        // Android / Chrome / Edge : le navigateur propose nativement l'installation
+        window.addEventListener('beforeinstallprompt', (event) => {
+          event.preventDefault();
+          deferredPrompt = event;
+          banner.classList.remove('hidden');
+        });
+
+        installBtn.addEventListener('click', async () => {
+          if (deferredPrompt) {
+            deferredPrompt.prompt();
+            try { await deferredPrompt.userChoice; } catch (e) { /* ignoré */ }
+            deferredPrompt = null;
+            banner.classList.add('hidden');
+            return;
+          }
+          if (isIOS) {
+            // iOS Safari : pas de prompt natif — afficher la marche à suivre
+            textEl.innerHTML = 'Sur iPhone / iPad : appuyez sur <strong>Partager ⎋</strong> puis sur <strong>« Sur l\'écran d\'accueil »</strong> pour installer l\'application.';
+            installBtn.textContent = 'Compris';
+            installBtn.addEventListener('click', () => { localStorage.setItem(HIDE_KEY, '1'); banner.classList.add('hidden'); }, { once: true });
+            return;
+          }
+          textEl.innerHTML = 'Pour installer : ouvrez le menu <strong>⋮</strong> de votre navigateur puis <strong>« Installer l\'application »</strong> ou <strong>« Ajouter à l\'écran d\'accueil »</strong>.';
+          installBtn.textContent = 'Compris';
+          installBtn.addEventListener('click', () => { localStorage.setItem(HIDE_KEY, '1'); banner.classList.add('hidden'); }, { once: true });
+        });
+
+        closeBtn.addEventListener('click', () => { localStorage.setItem(HIDE_KEY, '1'); banner.classList.add('hidden'); });
+
+        window.addEventListener('appinstalled', () => banner.classList.add('hidden'));
+
+        // Repli : après 2 s, si aucun prompt natif n'est arrivé (Firefox, iOS, etc.), montrer le bandeau explicatif
+        setTimeout(() => {
+          if (!deferredPrompt && banner.classList.contains('hidden') && !localStorage.getItem(HIDE_KEY)) {
+            banner.classList.remove('hidden');
+          }
+        }, 2000);
+      })();
+
       // Initialisation
       recordTrafficEvent('visit', 'Ouverture de la plateforme Thies-Express');
       recordVisitGlobal();

@@ -153,6 +153,20 @@
         </p>
       </div>
 
+      <!-- Bandeau d'installation de l'application mobile -->
+      <div id="installAppBanner" class="hidden mb-4">
+        <div class="flex items-center gap-3 p-3 sm:p-3.5 rounded-2xl bg-gradient-to-r from-stone-900 to-terracotta-900 text-white shadow-lg">
+          <span class="text-xl shrink-0">📲</span>
+          <p id="installAppText" class="flex-1 text-xs sm:text-sm font-medium min-w-0">
+            Installez <strong>Thies-Express</strong> sur votre téléphone : accès rapide depuis l'écran d'accueil.
+          </p>
+          <button type="button" id="installAppBtn" class="shrink-0 px-3 sm:px-4 py-2 rounded-xl bg-white text-stone-900 text-xs sm:text-sm font-bold hover:bg-stone-100 cursor-pointer">
+            Installer
+          </button>
+          <button type="button" id="installAppCloseBtn" aria-label="Fermer" class="shrink-0 p-1.5 rounded-lg text-stone-300 hover:text-white hover:bg-white/10 cursor-pointer">✕</button>
+        </div>
+      </div>
+
       <!-- Barre de recherche principale -->
       <form id="searchFilterForm" class="bg-white/90 p-3 sm:p-3.5 rounded-3xl border border-stone-200/80 shadow-lg shadow-orange-100/70 backdrop-blur grid grid-cols-1 md:grid-cols-12 gap-2.5">
         <div class="md:col-span-5 relative">
