@@ -765,6 +765,17 @@
       function stopMessageNotifications() {
         if (messagesPollTimer) { clearInterval(messagesPollTimer); messagesPollTimer = null; }
       }
+
+      // ===== Actualisation automatique de la grille d'annonces (toutes les 10 s) =====
+      // En pause quand l'onglet est masqué (économie de données mobile) ; reprise immédiate au retour.
+      const ADS_POLL_MS = 10000;
+      let adsPollTimer = setInterval(() => {
+        if (document.hidden) return;
+        refreshAdsFromSupabase();
+      }, ADS_POLL_MS);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) refreshAdsFromSupabase();
+      });
       // Ouverture du profil = messages lus.
       const _openProfilePage = openProfilePage;
       openProfilePage = function () {
