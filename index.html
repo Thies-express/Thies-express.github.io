@@ -47,6 +47,11 @@
       background-attachment: fixed;
     }
     header { box-shadow: 0 6px 24px -12px rgb(0 0 0 / .12); }
+    /* Optimisation smartphone : pas de zoom auto iOS sur les champs, chip connecté masqué sur petit écran */
+    @media (max-width: 639.98px) {
+      #connectedChip { display: none !important; }
+      input, select, textarea { font-size: 16px; }
+    }
     .lift-card { transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease; }
     .lift-card:hover { transform: translateY(-4px); box-shadow: 0 16px 34px -16px rgb(120 53 15 / .25); }
   </style>
@@ -73,7 +78,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
       <!-- Logo Thies-Express -->
       <a href="#top" id="resetHomeLink" class="flex items-center gap-2.5 group shrink-0">
-        <img src="logo.png" alt="Logo Thies-Express" class="h-16 w-auto group-hover:scale-105 transition-transform" />
+        <img src="logo.png" alt="Logo Thies-Express" class="h-10 sm:h-16 w-auto group-hover:scale-105 transition-transform" />
       </a>
 
       <!-- Actions compte et publication -->
@@ -97,7 +102,7 @@
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h10m-6 6h10" />
           </svg>
-          <span>Mon profil</span>
+          <span class="hidden sm:inline">Mon profil</span>
           <span id="profileMessagesBadge" class="hidden min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-[11px] leading-5 text-center font-extrabold">0</span>
         </button>
 
@@ -127,7 +132,7 @@
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
           </svg>
-          <span>Déposer une annonce</span>
+          <span class="sm:hidden">Déposer</span><span class="hidden sm:inline">Déposer une annonce</span>
         </button>
       </div>
     </div>
@@ -337,7 +342,7 @@
 
   <!-- Modale Compte Vendeur (Connexion / Création de compte) -->
   <div id="accountModal" class="fixed inset-0 z-50 hidden bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full shadow-xl border border-stone-200 overflow-hidden">
+    <div class="bg-white rounded-2xl max-w-md w-full max-h-[92dvh] flex flex-col shadow-xl border border-stone-200 overflow-hidden">
       <div class="px-5 py-4 bg-stone-900 text-white flex items-center justify-between">
         <div>
           <h3 id="accountModalTitle" class="text-base font-bold">Compte vendeur Thies-Express</h3>
@@ -388,7 +393,7 @@
         </div>
       </div>
 
-      <form id="accountForm" class="p-5 space-y-3.5">
+      <form id="accountForm" class="p-5 space-y-3.5 overflow-y-auto">
         <div id="accountErrorBox" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium"></div>
 
         <div>

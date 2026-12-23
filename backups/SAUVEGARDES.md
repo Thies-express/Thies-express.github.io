@@ -1,6 +1,12 @@
 # Sauvegardes — Thiès-Express
 
 ## Dernière sauvegarde
+- **Fichier** : `thies-express-sauvegarde-20261223-mobile.zip`
+- **Date** : 2026-12-23 (avant l'optimisation smartphone)
+- **Contenu** : index.html, app.js, sw.js, manifest, config Tailwind, logos et icônes — version du commit `4146e3d`
+- **Suite** : commit « Format smartphone optimisé » (suppression du débordement horizontal, en-tête compact, modales scrollables, champs 16 px anti-zoom iOS)
+
+## Sauvegarde précédente
 - **Fichier** : `thies-express-sauvegarde-20261223-88b5de1.zip` (1,3 Mo, 26 fichiers)
 - **Date** : 2026-12-23
 - **Commit Git** : `88b5de1` — Phase 2 étape 1 (Supabase Auth e-mail en double mode)
