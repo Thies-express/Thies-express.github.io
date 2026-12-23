@@ -2735,6 +2735,43 @@
 
       window.addEventListener('hashchange', openAdFromHash);
 
+      // ===== Navigation retour smartphone : le bouton « Retour/Précédent » ferme les pop-ups =====
+      (function () {
+        const OVERLAYS = [
+          ['inboxModal', () => { inboxModal.classList.add('hidden'); document.body.style.overflow = ''; }],
+          ['contactModal', () => closeContactModal()],
+          ['detailModal', () => closeDetailModal()],
+          ['postModal', () => closePostModal()],
+          ['adminModal', () => closeAdminModal()],
+          ['accountModal', () => closeAccountModal()],
+          ['profilePage', () => closeProfilePage()],
+        ];
+        const stack = [];
+        let suppressPush = 0;
+        OVERLAYS.forEach(([id]) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          new MutationObserver(() => {
+            if (suppressPush > 0) return;
+            if (!el.classList.contains('hidden')) {
+              stack.push(id);
+              history.pushState({ __popup: id }, '');
+            }
+          }).observe(el, { attributes: true, attributeFilter: ['class'] });
+        });
+        window.addEventListener('popstate', () => {
+          suppressPush++;
+          setTimeout(() => { suppressPush--; }, 0);
+          // Ferme la pop-up la plus récemment ouverte encore visible
+          while (stack.length) {
+            const id = stack.pop();
+            const entry = OVERLAYS.find(([mid]) => mid === id);
+            const el = document.getElementById(id);
+            if (entry && el && !el.classList.contains('hidden')) { entry[1](); break; }
+          }
+        });
+      })();
+
       // Initialisation
       recordTrafficEvent('visit', 'Ouverture de la plateforme Thies-Express');
       recordVisitGlobal();
