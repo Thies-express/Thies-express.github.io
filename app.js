@@ -656,6 +656,9 @@
             if (!byThread.has(key)) byThread.set(key, { ad_id: msg.ad_id, ad_title: msg.ad_title, other, otherName: String(msg.to_phone) === me ? msg.from_name : msg.to_name, messages: [] });
             byThread.get(key).messages.push(msg);
           });
+          byThread.forEach((thread) => {
+            thread.messages.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+          });
           const threads = [...byThread.values()].sort((a, b) => {
             const lastA = a.messages[a.messages.length - 1], lastB = b.messages[b.messages.length - 1];
             return new Date(lastB.created_at) - new Date(lastA.created_at);
