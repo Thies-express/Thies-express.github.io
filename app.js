@@ -92,8 +92,27 @@
         'BTP & Matériaux',
         'Bébé & Enfant',
         'Emploi & Services',
+        'Prestation de service',
         'Divers'
       ];
+
+      // ===== Catégorie « Prestation de service » : annonces sans prix =====
+      // Le prix est stocké à 0 en base (colonne NOT NULL) mais n'est jamais affiché :
+      // on montre « Prix à convenir » à la place.
+      const NO_PRICE_CATEGORY = 'Prestation de service';
+      function isNoPriceCategory(cat) { return cat === NO_PRICE_CATEGORY; }
+      function adPriceLabel(ad) { return isNoPriceCategory(ad.category) ? 'Prix à convenir' : formatFCFA(ad.price); }
+      function syncPriceFieldVisibility() {
+        const catEl = document.getElementById('adCategory');
+        const field = document.getElementById('adPriceField');
+        const input = document.getElementById('adPrice');
+        if (!catEl || !field || !input) return;
+        const noPrice = isNoPriceCategory(catEl.value);
+        field.classList.toggle('hidden', noPrice);
+        input.required = !noPrice;
+        if (noPrice) input.value = '';
+      }
+      document.getElementById('adCategory').addEventListener('change', syncPriceFieldVisibility);
 
       function createDefaultTraffic() {
         return {
@@ -608,7 +627,7 @@
               <div class="px-4 py-3 flex items-center justify-between gap-3">
                 <div class="min-w-0">
                   <div class="font-bold text-stone-900 truncate">${escapeHTML(ad.title)} ${vendu ? '<span class="px-1.5 py-0.5 rounded-md bg-red-50 text-red-700 font-bold">VENDU</span>' : ''}</div>
-                  <div class="text-stone-500 truncate">${escapeHTML(ad.category)} • ${formatFCFA(ad.price)} • ${escapeHTML(ad.district || 'quartier non précisé')}</div>
+                  <div class="text-stone-500 truncate">${escapeHTML(ad.category)} • ${adPriceLabel(ad)} • ${escapeHTML(ad.district || 'quartier non précisé')}</div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
                   <button type="button" data-profile-view="${escapeHTML(ad.id)}" class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 font-semibold cursor-pointer">👁️ Voir</button>
@@ -829,6 +848,7 @@
         postAdForm.reset();
         pendingPhotos = [];
         renderPhotoPreview();
+        syncPriceFieldVisibility();
         document.getElementById('postModalTitle').textContent = 'Déposer une annonce à Thiès';
         document.getElementById('postSubmitBtn').textContent = "Publier l'annonce";
         formErrorBox.classList.add('hidden');
@@ -867,7 +887,7 @@
         document.getElementById('postSubmitBtn').textContent = '💾 Enregistrer les modifications';
         document.getElementById('adTitle').value = ad.title;
         document.getElementById('adCategory').value = ad.category || '';
-        document.getElementById('adPrice').value = ad.price;
+        document.getElementById('adPrice').value = isNoPriceCategory(ad.category) ? '' : ad.price;
         document.getElementById('adCondition').value = ad.condition || '';
         document.getElementById('adBadge').value = ad.badge || '';
         document.getElementById('adPaymentMethod').value = ad.paymentMethod || 'Espèces direct';
@@ -877,6 +897,7 @@
         document.getElementById('adDescription').value = ad.description;
         pendingPhotos = Array.isArray(ad.images) && ad.images.length ? ad.images.slice(0, 5) : (ad.image ? [ad.image] : []);
         renderPhotoPreview();
+        syncPriceFieldVisibility();
       }
 
       function renderCategoryPills() {
@@ -1010,7 +1031,7 @@
               <div class="p-4 flex-1 flex flex-col justify-between gap-3">
                 <div>
                   <div class="text-base sm:text-lg font-extrabold text-terracotta-700">
-                    ${formatFCFA(ad.price)}
+                    ${adPriceLabel(ad)}
                   </div>
                   <h3 class="text-sm sm:text-base font-bold text-stone-900 line-clamp-1 mt-0.5 group-hover:text-terracotta-600 transition-colors">
                     ${escapeHTML(ad.title)}
@@ -1065,7 +1086,7 @@
         const ad = ads.find((item) => item.id === adId);
         if (!ad) return;
 
-        if (!silent) recordTrafficEvent('click', `Consultation annonce : "${ad.title}" (${formatFCFA(ad.price)})`);
+        if (!silent) recordTrafficEvent('click', `Consultation annonce : "${ad.title}" (${adPriceLabel(ad)})`);
         recordAdView(ad.id);
 
         const cleanPhone = String(ad.phone || '').replace(/\D+/g, '');
@@ -1132,7 +1153,7 @@
             </div>
 
             <div>
-              <div class="text-2xl font-extrabold text-terracotta-700">${formatFCFA(ad.price)}</div>
+              <div class="text-2xl font-extrabold text-terracotta-700">${adPriceLabel(ad)}</div>
               <h3 class="text-xl font-bold text-stone-900 mt-1">${escapeHTML(ad.title)}</h3>
             </div>
 
@@ -1569,7 +1590,8 @@
 
         const title = document.getElementById('adTitle').value.trim();
         const category = document.getElementById('adCategory').value;
-        const price = parseFloat(document.getElementById('adPrice').value);
+        const noPriceCategory = isNoPriceCategory(category);
+        const price = noPriceCategory ? 0 : parseFloat(document.getElementById('adPrice').value);
         const condition = document.getElementById('adCondition').value;
         const badge = document.getElementById('adBadge').value;
         const paymentMethod = document.getElementById('adPaymentMethod').value;
@@ -1578,8 +1600,10 @@
         const description = document.getElementById('adDescription').value.trim();
         const district = document.getElementById('adDistrict').value;
 
-        if (!title || Number.isNaN(price) || price < 0 || !seller || !phone || !paymentMethod || !description) {
-          formErrorBox.textContent = 'Veuillez remplir tous les champs obligatoires avec un prix valide.';
+        if (!title || (!noPriceCategory && (Number.isNaN(price) || price < 0)) || !seller || !phone || !paymentMethod || !description) {
+          formErrorBox.textContent = noPriceCategory
+            ? 'Veuillez remplir tous les champs obligatoires.'
+            : 'Veuillez remplir tous les champs obligatoires avec un prix valide.';
           formErrorBox.classList.remove('hidden');
           return;
         }
@@ -1813,7 +1837,7 @@
             <div class="px-3.5 py-2.5 flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <div class="font-bold text-stone-900 truncate">${escapeHTML(ad.title)}</div>
-                <div class="text-stone-500 truncate">${escapeHTML(ad.category)} • ${formatFCFA(ad.price)} • ${escapeHTML(ad.seller)} (${escapeHTML(ad.paymentMethod || 'Espèces direct')})</div>
+                <div class="text-stone-500 truncate">${escapeHTML(ad.category)} • ${adPriceLabel(ad)} • ${escapeHTML(ad.seller)} (${escapeHTML(ad.paymentMethod || 'Espèces direct')})</div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button
@@ -2341,7 +2365,7 @@
 
       function shareAd(ad) {
         const url = adShareUrl(ad.id);
-        const text = `Thies-Express — ${ad.title} : ${formatFCFA(ad.price)}`;
+        const text = `Thies-Express — ${ad.title} : ${adPriceLabel(ad)}`;
         if (navigator.share) {
           navigator.share({ title: text, text, url }).catch(() => {});
           return;
@@ -2737,7 +2761,7 @@
             return `
               <div class="p-3 rounded-xl bg-white border border-stone-200">
                 <div class="font-bold text-stone-900">${escapeHTML(cat)}</div>
-                <div class="text-stone-500 mt-0.5">${entry.count} annonce(s) • prix moyen ${formatFCFA(avg)}</div>
+                <div class="text-stone-500 mt-0.5">${entry.count} annonce(s) • ${isNoPriceCategory(cat) ? 'prix à convenir' : 'prix moyen ' + formatFCFA(avg)}</div>
               </div>
             `;
           })
