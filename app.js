@@ -547,6 +547,7 @@
         const page = document.getElementById('profilePage');
         if (!page) return;
         renderProfilePage();
+        loadProfileMessages();
         page.classList.remove('hidden');
         document.body.style.overflow = 'hidden';
       }
@@ -629,6 +630,87 @@
           });
         });
       }
+
+      // ===== Messagerie vendeur dans le profil : conversations + réponses =====
+      async function loadProfileMessages() {
+        const container = document.getElementById('profileMessagesList');
+        if (!container || !currentAccount || !currentAccount.phone) return;
+        const me = normalizePhoneKey(currentAccount.phone);
+        container.innerHTML = '<p class="text-stone-400">Chargement des messages…</p>';
+        try {
+          const [received, sent] = await Promise.all([
+            sbSelect('messages', `to_phone=eq.${encodeURIComponent(me)}&order=created_at.asc&limit=200`),
+            sbSelect('messages', `from_phone=eq.${encodeURIComponent(me)}&order=created_at.asc&limit=200`)
+          ]);
+          const byThread = new Map();
+          [...(received || []), ...(sent || [])].forEach((msg) => {
+            const other = String(msg.to_phone) === me ? msg.from_phone : msg.to_phone;
+            const key = `${msg.ad_id || ''}|${other}`;
+            if (!byThread.has(key)) byThread.set(key, { ad_id: msg.ad_id, ad_title: msg.ad_title, other, otherName: String(msg.to_phone) === me ? msg.from_name : msg.to_name, messages: [] });
+            byThread.get(key).messages.push(msg);
+          });
+          const threads = [...byThread.values()].sort((a, b) => {
+            const lastA = a.messages[a.messages.length - 1], lastB = b.messages[b.messages.length - 1];
+            return new Date(lastB.created_at) - new Date(lastA.created_at);
+          });
+          if (!threads.length) {
+            container.innerHTML = '<p class="text-stone-400">Aucun message reçu pour le moment. Les clients qui s\'intéressent à vos annonces apparaîtront ici.</p>';
+            return;
+          }
+          container.innerHTML = threads.map((thread, ti) => `
+            <div class="border border-stone-200 rounded-2xl overflow-hidden">
+              <div class="px-3.5 py-2.5 bg-stone-50 border-b border-stone-200 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="font-bold text-stone-900 truncate">${escapeHTML(thread.otherName || 'Client')} · ${escapeHTML(thread.other)}</div>
+                  <div class="text-xs text-stone-500 truncate">Annonce : ${escapeHTML(thread.ad_title || '')}</div>
+                </div>
+                <a href="https://wa.me/221${escapeHTML(thread.other)}" target="_blank" rel="noopener noreferrer" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-pine-700 hover:bg-pine-800 text-white text-[11px] font-bold">WhatsApp</a>
+              </div>
+              <div class="p-3.5 space-y-2">
+                ${thread.messages.map((msg) => {
+                  const mine = String(msg.from_phone) === me;
+                  return `
+                    <div class="flex ${mine ? 'justify-end' : 'justify-start'}">
+                      <div class="max-w-[85%] px-3 py-2 rounded-2xl text-sm leading-snug ${mine ? 'bg-terracotta-600 text-white rounded-br-md' : 'bg-stone-100 text-stone-800 rounded-bl-md'}">
+                        <span class="whitespace-pre-line">${escapeHTML(msg.body)}</span>
+                        <span class="block text-[10px] mt-1 ${mine ? 'text-orange-100' : 'text-stone-400'}">${msg.created_at ? new Date(msg.created_at).toLocaleString('fr-FR') : ''}${mine ? ' · Vous' : ''}</span>
+                      </div>
+                    </div>`;
+                }).join('')}
+              </div>
+              <form class="px-3.5 pb-3.5 flex gap-2" data-reply-form="${ti}">
+                <input type="text" data-reply-input maxlength="2000" placeholder="Écrire une réponse à ${escapeHTML(thread.otherName || 'le client')}…" class="flex-1 px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-terracotta-500" />
+                <button type="submit" class="shrink-0 px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold cursor-pointer">Envoyer</button>
+              </form>
+            </div>`).join('');
+          container.querySelectorAll('[data-reply-form]').forEach((form) => {
+            form.addEventListener('submit', async (e) => {
+              e.preventDefault();
+              const thread = threads[Number(form.getAttribute('data-reply-form'))];
+              const input = form.querySelector('[data-reply-input]');
+              const body = input.value.trim();
+              if (!body || !thread) return;
+              try {
+                await sbInsert('messages', {
+                  ad_id: thread.ad_id, ad_title: thread.ad_title,
+                  from_phone: me, from_name: currentAccount.name,
+                  to_phone: thread.other, to_name: thread.otherName || '', body
+                });
+                await loadProfileMessages();
+                showToast('Réponse envoyée au client !');
+              } catch (err) {
+                console.error('Erreur réponse:', err);
+                showToast('Envoi impossible : vérifiez votre connexion.');
+              }
+            });
+          });
+        } catch (err) {
+          console.error('Messages profil indisponibles:', err);
+          container.innerHTML = '<p class="text-red-600">Impossible de charger vos messages.</p>';
+        }
+      }
+
+      document.getElementById('refreshProfileMessagesBtn')?.addEventListener('click', loadProfileMessages);
 
       document.getElementById('openProfileBtn').addEventListener('click', openProfilePage);
       document.getElementById('closeProfileBtn').addEventListener('click', closeProfilePage);
