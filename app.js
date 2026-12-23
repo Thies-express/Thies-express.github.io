@@ -361,7 +361,8 @@
       async function refreshAdsFromSupabase() {
         try {
           const rows = await sbSelect('ads', 'select=*&order=created_at.desc');
-          ads = rows.map(adFromDb);
+          const deleted = getDeletedAdIds();
+          ads = rows.filter((row) => !deleted.includes(row.id)).map(adFromDb);
           saveAds(ads);
           renderAds();
           if (isAdminAuthenticated && !adminModal.classList.contains('hidden')) renderAdminDashboard();
@@ -2460,16 +2461,36 @@
       }
 
       // ===== Suppression d'annonce (admin, tous points d'entrée) =====
+      // Liste locale des annonces supprimées hors ligne : empêche leur « résurrection »
+      // par l'actualisation automatique toutes les 10 s quand Supabase a été injoignable.
+      const DELETED_ADS_KEY = 'thies_express_deleted_ads_v1';
+      function getDeletedAdIds() {
+        try { return JSON.parse(localStorage.getItem(DELETED_ADS_KEY) || '[]'); } catch (e) { return []; }
+      }
+      function addDeletedAdId(id) {
+        const list = getDeletedAdIds();
+        if (!list.includes(id)) { list.push(id); localStorage.setItem(DELETED_ADS_KEY, JSON.stringify(list)); }
+      }
+      async function sbDeleteWithRetry(table, query, tries = 3) {
+        let lastErr;
+        for (let i = 0; i < tries; i++) {
+          try { return await sbDelete(table, query); }
+          catch (err) { lastErr = err; if (i < tries - 1) await new Promise((r) => setTimeout(r, 700 * (i + 1))); }
+        }
+        throw lastErr;
+      }
       function deleteAdCompletely(id) {
         const ad = ads.find((item) => item.id === id);
         if (!ad) return;
         if (!confirm(`Supprimer définitivement l'annonce « ${ad.title} » ?`)) return;
         ads = ads.filter((item) => item.id !== id);
         saveAds(ads);
-        sbDelete('ads', `id=eq.${encodeURIComponent(id)}`)
+        sbDeleteWithRetry('ads', `id=eq.${encodeURIComponent(id)}`)
+          .then(() => { addDeletedAdId(id); })
           .catch((err) => {
             console.error('Erreur suppression Supabase:', err);
-            showToast('⚠️ Suppression locale uniquement : serveur Supabase injoignable (' + (err && err.message ? err.message : 'erreur inconnue') + ').');
+            addDeletedAdId(id);
+            showToast('⚠️ Suppression locale uniquement : serveur Supabase injoignable (' + (err && err.message ? err.message : 'erreur inconnue') + '). L\'annonce ne réapparaîtra pas.');
           });
         recordTrafficEvent('moderation', `Annonce supprimée par l'admin (ID ${id})`);
         renderAds();
