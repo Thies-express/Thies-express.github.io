@@ -2787,10 +2787,12 @@
 
         let deferredPrompt = null;
 
-        // Android / Chrome / Edge : le navigateur propose nativement l'installation
+        // Android / Chrome / Edge / Samsung Internet : le navigateur propose nativement l'installation en 1 clic
         window.addEventListener('beforeinstallprompt', (event) => {
           event.preventDefault();
           deferredPrompt = event;
+          textEl.innerHTML = 'L\'application est prête : appuyez sur <strong>« Installer »</strong> pour l\'ajouter à votre écran d\'accueil en un seul clic.';
+          installBtn.textContent = 'Installer';
           banner.classList.remove('hidden');
         });
 
@@ -2802,14 +2804,12 @@
             banner.classList.add('hidden');
             return;
           }
+          // Navigateur sans installation en 1 clic : afficher la marche à suivre courte
           if (isIOS) {
-            // iOS Safari : pas de prompt natif — afficher la marche à suivre
-            textEl.innerHTML = 'Sur iPhone / iPad : appuyez sur <strong>Partager ⎋</strong> puis sur <strong>« Sur l\'écran d\'accueil »</strong> pour installer l\'application.';
-            installBtn.textContent = 'Compris';
-            installBtn.addEventListener('click', () => { localStorage.setItem(HIDE_KEY, '1'); banner.classList.add('hidden'); }, { once: true });
-            return;
+            textEl.innerHTML = 'iPhone / iPad : appuyez sur le bouton <strong>Partager ⎋</strong> (en bas à l\'écran), puis sur <strong>« Sur l\'écran d\'accueil »</strong>.';
+          } else {
+            textEl.innerHTML = 'Appuyez sur le menu <strong>⋮</strong> (en haut à droite) puis sur <strong>« Installer l\'application »</strong> ou <strong>« Ajouter à l\'écran d\'accueil »</strong>.';
           }
-          textEl.innerHTML = 'Pour installer : ouvrez le menu <strong>⋮</strong> de votre navigateur puis <strong>« Installer l\'application »</strong> ou <strong>« Ajouter à l\'écran d\'accueil »</strong>.';
           installBtn.textContent = 'Compris';
           installBtn.addEventListener('click', () => { localStorage.setItem(HIDE_KEY, '1'); banner.classList.add('hidden'); }, { once: true });
         });
@@ -2818,12 +2818,13 @@
 
         window.addEventListener('appinstalled', () => banner.classList.add('hidden'));
 
-        // Repli : après 2 s, si aucun prompt natif n'est arrivé (Firefox, iOS, etc.), montrer le bandeau explicatif
+        // Repli : après 5 s, si aucun prompt natif n'est arrivé (Firefox, iOS, etc.), montrer le bandeau explicatif.
+        // Si le prompt natif arrive plus tard, le texte du bandeau passe alors en « installation en 1 clic ».
         setTimeout(() => {
           if (!deferredPrompt && banner.classList.contains('hidden') && !localStorage.getItem(HIDE_KEY)) {
             banner.classList.remove('hidden');
           }
-        }, 2000);
+        }, 5000);
       })();
 
       // Initialisation
