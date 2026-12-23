@@ -2839,7 +2839,9 @@
         const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
         const isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
         const HIDE_KEY = 'thies_express_install_hide_v1';
-        if (isStandalone || localStorage.getItem(HIDE_KEY)) return;
+        // Fermer le bandeau ne le masque que pour la session en cours :
+        // il réapparaîtra à la prochaine visite (pas de flag définitif).
+        if (isStandalone || sessionStorage.getItem(HIDE_KEY)) return;
 
         let deferredPrompt = null;
 
@@ -2867,17 +2869,17 @@
             textEl.innerHTML = 'Appuyez sur le menu <strong>⋮</strong> (en haut à droite) puis sur <strong>« Installer l\'application »</strong> ou <strong>« Ajouter à l\'écran d\'accueil »</strong>.';
           }
           installBtn.textContent = 'Compris';
-          installBtn.addEventListener('click', () => { localStorage.setItem(HIDE_KEY, '1'); banner.classList.add('hidden'); }, { once: true });
+          installBtn.addEventListener('click', () => { sessionStorage.setItem(HIDE_KEY, '1'); banner.classList.add('hidden'); }, { once: true });
         });
 
-        closeBtn.addEventListener('click', () => { localStorage.setItem(HIDE_KEY, '1'); banner.classList.add('hidden'); });
+        closeBtn.addEventListener('click', () => { sessionStorage.setItem(HIDE_KEY, '1'); banner.classList.add('hidden'); });
 
         window.addEventListener('appinstalled', () => banner.classList.add('hidden'));
 
         // Repli : après 5 s, si aucun prompt natif n'est arrivé (Firefox, iOS, etc.), montrer le bandeau explicatif.
         // Si le prompt natif arrive plus tard, le texte du bandeau passe alors en « installation en 1 clic ».
         setTimeout(() => {
-          if (!deferredPrompt && banner.classList.contains('hidden') && !localStorage.getItem(HIDE_KEY)) {
+          if (!deferredPrompt && banner.classList.contains('hidden') && !sessionStorage.getItem(HIDE_KEY)) {
             banner.classList.remove('hidden');
           }
         }, 5000);
