@@ -1021,6 +1021,11 @@
                 <button type="button" id="submitReviewBtn" class="self-start px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold cursor-pointer">Envoyer mon avis</button>
               </div>
             </div>
+
+            <div class="p-3.5 rounded-xl border border-stone-200 bg-white">
+              <div class="text-xs font-bold uppercase tracking-wider text-stone-600 mb-2">Avis des acheteurs</div>
+              <div id="detailReviewsList" class="space-y-3"><p class="text-sm text-stone-400">Chargement des avis…</p></div>
+            </div>
           </div>
         `;
 
@@ -1080,6 +1085,8 @@
             }
           });
         }
+
+        loadReviewsForAd(ad.id);
 
         const fullscreenBtn = document.getElementById('detailFullscreenBtn');
         if (fullscreenBtn) {
@@ -1904,6 +1911,35 @@
           renderAds();
         } catch (err) {
           console.error('Avis indisponibles:', err);
+        }
+      }
+
+      // Liste des avis d'une annonce, affichée dans la fiche détaillée.
+      async function loadReviewsForAd(adId) {
+        const container = document.getElementById('detailReviewsList');
+        if (!container) return;
+        try {
+          const rows = await sbSelect('reviews', `ad_id=eq.${encodeURIComponent(adId)}&select=rating,comment,author,created_at&order=created_at.desc&limit=20`);
+          if (!rows.length) {
+            container.innerHTML = '<p class="text-sm text-stone-400">Aucun avis pour le moment. Soyez le premier à noter cet article !</p>';
+            return;
+          }
+          container.innerHTML = rows.map((row) => {
+            const rating = Math.min(5, Math.max(0, Number(row.rating) || 0));
+            const date = row.created_at ? new Date(row.created_at).toLocaleDateString('fr-FR') : '';
+            return `
+              <div class="pb-3 border-b border-stone-100 last:border-0 last:pb-0">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-amber-500 text-sm">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}</span>
+                  <span class="text-[11px] text-stone-400">${escapeHTML(date)}</span>
+                </div>
+                ${row.comment ? `<p class="mt-1 text-sm text-stone-800 leading-snug">${escapeHTML(row.comment)}</p>` : ''}
+                <p class="mt-1 text-xs font-semibold text-stone-500">${escapeHTML(row.author || 'Acheteur Thiès-Express')}</p>
+              </div>`;
+          }).join('');
+        } catch (err) {
+          console.error('Avis détaillés indisponibles:', err);
+          container.innerHTML = '<p class="text-sm text-stone-400">Avis momentanément indisponibles.</p>';
         }
       }
 
