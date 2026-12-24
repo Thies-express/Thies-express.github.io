@@ -225,6 +225,11 @@
       async function sbError(table, action, res) {
         let detail = '';
         try { const body = await res.json(); detail = body.message ? ' — ' + body.message : ''; } catch (e) { /* réponse non JSON */ }
+        // Jeton de session expire (401) : on l'efface pour retomber sur la clé publique au prochain appel.
+        if (res.status === 401 && loadAuthSession()) {
+          saveAuthSession(null);
+          try { showToast('⏳ Session expirée — reconnectez-vous pour continuer les actions protégées.'); } catch (e) { /* toast indisponible */ }
+        }
         return new Error(`Supabase ${action} ${table} (${res.status})${detail}`);
       }
 
