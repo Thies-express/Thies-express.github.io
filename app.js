@@ -2608,7 +2608,8 @@
           });
         } catch (err) {
           console.error('Liste des utilisateurs indisponible:', err);
-          list.innerHTML = '<div class="p-3.5 text-red-600">Liste indisponible : vérifiez votre connexion.</div>';
+          const detail = err && err.message ? err.message : String(err);
+          list.innerHTML = '<div class="p-3.5 text-red-600">Liste indisponible : ' + detail + '</div>';
         }
       }
 
