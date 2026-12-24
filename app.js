@@ -239,6 +239,17 @@
         return res.json();
       }
 
+      // Appel d'une fonction Postgres (RPC) — utilisé pour les connexions sécurisées (RLS v2).
+      async function sbRpc(fn, params) {
+        const res = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
+          method: 'POST',
+          headers: sbHeaders({ Prefer: 'return=representation' }),
+          body: JSON.stringify(params)
+        });
+        if (!res.ok) throw await sbError(fn, 'rpc', res);
+        return res.json();
+      }
+
       // Lecture Supabase avec reprises : le réseau mobile coupe souvent la 1re requête.
       async function sbSelectWithRetry(table, query, tries = 3) {
         let lastErr;
@@ -1548,16 +1559,27 @@
           return;
         }
         let user = null;
-        try {
-          const rows = await sbSelect('accounts', `phone_key=eq.${encodeURIComponent(normalizePhoneKey(phone))}&select=name,phone,password_hash,default_payment&limit=1`);
-          user = rows && rows.length ? rows[0] : null;
-        } catch (err) {
-          console.error('Erreur connexion:', err);
-          loginErrorBox.textContent = 'Connexion impossible : ' + (err && err.message ? err.message : 'vérifiez votre connexion internet') + '.';
-          loginErrorBox.classList.remove('hidden');
-          return;
-        }
         const passwordHash = await hashSecret(password);
+        try {
+          // RLS v2 : la comparaison a lieu côté base (fonction login_vendeur),
+          // le hash n'est jamais transmis au navigateur.
+          const rows = await sbRpc('login_vendeur', { p_phone_key: normalizePhoneKey(phone), p_password_hash: passwordHash });
+          const row = rows && rows.length ? rows[0] : null;
+          if (row) {
+            user = { name: row.name, phone: row.phone, default_payment: row.default_payment, password_hash: row.ok ? passwordHash : (row.no_password ? '' : null) };
+          }
+        } catch (errRpc) {
+          // Repli : ancienne méthode (lecture directe) si la fonction RPC n'est pas encore créée.
+          try {
+            const rows = await sbSelect('accounts', `phone_key=eq.${encodeURIComponent(normalizePhoneKey(phone))}&select=name,phone,password_hash,default_payment&limit=1`);
+            user = rows && rows.length ? rows[0] : null;
+          } catch (err) {
+            console.error('Erreur connexion:', err);
+            loginErrorBox.textContent = 'Connexion impossible : ' + (err && err.message ? err.message : 'vérifiez votre connexion internet') + '.';
+            loginErrorBox.classList.remove('hidden');
+            return;
+          }
+        }
         // Récupération après perte des mots de passe (colonne restaurée vide) :
         // le premier essai de connexion définit le nouveau mot de passe.
         if (user && !user.password_hash) {
@@ -1955,12 +1977,24 @@
           const adminKey = 'admin:' + adminUser.toLowerCase();
           // Vérification stricte : seul un identifiant admin EXISTANT avec le bon mot de passe passe.
           // La création automatique n'est permise que s'il n'existe AUCUN compte admin (tout premier déploiement).
-          const allAdmins = await sbSelect('accounts', `phone_key=like.admin:*&select=phone_key,password_hash&limit=50`);
-          const match = (allAdmins || []).find((row) => row.phone_key === adminKey);
+          let allAdmins = null; // null => chemin RPC (hash jamais exposé)
+          try {
+            // RLS v2 : vérification côté base, le hash n'est jamais exposé.
+            authenticated = Boolean(await sbRpc('admin_login', { p_admin_key: adminKey, p_password_hash: enteredHash }));
+          } catch (errRpc) {
+            // Repli : ancienne méthode si la fonction RPC n'existe pas encore.
+            allAdmins = await sbSelect('accounts', `phone_key=like.admin:*&select=phone_key,password_hash&limit=50`);
+          }
+          const match = allAdmins ? allAdmins.find((row) => row.phone_key === adminKey) : null;
           if (match) {
             authenticated = Boolean(match.password_hash) && enteredHash === match.password_hash;
-          } else if (!allAdmins || allAdmins.length === 0) {
+          } else if ((allAdmins === null && !authenticated) || (allAdmins && allAdmins.length === 0)) {
             // Tout premier accès absolu : cet identifiant devient administrateur (à faire immédiatement)
+            if (allAdmins === null) {
+              // Chemin RPC : vérifier si AUCUN compte admin n'existe (phone_key reste lisible).
+              const exists = await sbSelect('accounts', 'phone_key=like.admin:*&select=phone_key&limit=1').catch(() => []);
+              if (exists && exists.length > 0) throw new Error('identifiants incorrects');
+            }
             await sbUpsert('accounts', [{ phone_key: adminKey, name: adminUser, phone: '', password_hash: enteredHash, default_payment: '' }]);
             authenticated = true;
             showToast('Compte administrateur créé. Notez vos identifiants précieusement.');
