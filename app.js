@@ -3076,8 +3076,10 @@
                 { role: 'user', text: rawText },
                 { role: 'model', text: reply }
               ]).slice(-10);
-              botSay(reply + '\n\nEst-ce que cela a réglé votre problème ?', ["✅ Oui, c'est réglé", '❌ Non, ça ne marche pas']);
-              session.stage = 'confirm';
+              // La conversation reste ouverte : l'utilisateur peut continuer à poser des questions.
+              // Seul le bouton « Transmettre » envoie le problème à l'administrateur.
+              botSay(reply + '\n\nContinuez à poser vos questions, ou appuyez sur « Transmettre » si l\'administrateur doit prendre le relais.', ['📤 Transmettre à l\'administrateur']);
+              session.stage = 'problem';
             } else {
               throw new Error('réponse vide');
             }
@@ -3102,33 +3104,13 @@
         async function route(t, rawText) {
           const stage = session.stage;
           if (stage === 'problem') {
-            const rule = SUPPORT_RULES.find((r) => r.re.test(t));
-            if (rule) {
-              session.category = rule.cat;
-              session.stage = 'confirm';
-              botSay(rule.tip + '\n\nEst-ce que cela a réglé votre problème ?', ["✅ Oui, c'est réglé", '❌ Non, ça ne marche pas']);
+            // Seul l'appui explicite sur « Transmettre » met fin à la conversation IA
+            if (/transmet|signaler à l'|envoyer à l'/.test(t)) {
+              startCollect();
               return;
             }
+            // Chaque message est envoyé à Gemini ; la conversation reste ouverte.
             await askGemini(rawText);
-            return;
-          }
-          if (stage === 'confirm') {
-            // Nouvelle question libre pendant la confirmation → renvoyée à l'IA
-            if (looksLikeQuestion(t) && !/^❌|non\b/.test(t)) {
-              await askGemini(rawText);
-              return;
-            }
-          }
-          if (stage === 'confirm') {
-            const negatif = /(?:^|\s)❌|(?:^|\s)non\b|ne marche pas|pas réglé|pas résolu|pas resolu|toujours pas/.test(t);
-            if (!negatif && /(?:^|\s)(oui|yes|oko|résolu|resolu|réglé|reglé|merci|parfait|c'est bon|c est bon)(?:\s|[,.!?]|$)/.test(t)) {
-              session.stage = 'done';
-              botSay('Parfait ! 🎉 Je suis content que ce soit réglé. Revenez me voir ici (bouton 💬) si besoin. Bonne continuation !', []);
-              showToast('Merci ! Problème réglé.');
-              return;
-            }
-            session.stage = 'escalate';
-            botSay('Le problème persiste donc. Je peux le transmettre à l\'administrateur — il vous répondra. Voulez-vous que je l\'envoie ?', ['📤 Oui, transmets-le', '❌ Non, je réessaie']);
             return;
           }
           if (stage === 'escalate') {
