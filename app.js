@@ -3061,6 +3061,44 @@
           el && el.remove();
         }
 
+        const QUESTION_RE = /\?|\b(pourquoi|pourquois|comment|combien|quoi|quelle|quels|quand|ou dois|dois je|doit je|puis je|peut on|peut il|est ce que|j aimerais|je voudrais|je veux)\b/i;
+
+        // Envoie une question libre à la vraie IA (Gemini) via la fonction Edge
+        async function askGemini(rawText) {
+          if (aiBusy) return;
+          aiBusy = true;
+          showTyping();
+          try {
+            const reply = await askSupportAI(rawText, session.aiHistory || []);
+            hideTyping();
+            if (reply) {
+              session.aiHistory = (session.aiHistory || []).concat([
+                { role: 'user', text: rawText },
+                { role: 'model', text: reply }
+              ]).slice(-10);
+              botSay(reply + '\n\nEst-ce que cela a réglé votre problème ?', ["✅ Oui, c'est réglé", '❌ Non, ça ne marche pas']);
+              session.stage = 'confirm';
+            } else {
+              throw new Error('réponse vide');
+            }
+          } catch (err) {
+            hideTyping();
+            session.unknown += 1;
+            if (session.unknown >= 2) {
+              session.stage = 'escalate';
+              botSay('⚠️ L\'assistant IA est momentanément injoignable. Voulez-vous que je transmette votre problème à l\'administrateur ? Il vous répondra dès que possible.', ['📤 Oui, transmets-le', '❌ Non, je réessaie']);
+            } else {
+              botSay('Pouvez-vous préciser votre problème ? Choisissez dans la liste ou écrivez-le avec vos mots :', QUICK_START.concat(['Autre problème']));
+            }
+          } finally {
+            aiBusy = false;
+          }
+        }
+
+        function looksLikeQuestion(t) {
+          return QUESTION_RE.test(t);
+        }
+
         async function route(t, rawText) {
           const stage = session.stage;
           if (stage === 'problem') {
@@ -3071,36 +3109,15 @@
               botSay(rule.tip + '\n\nEst-ce que cela a réglé votre problème ?', ["✅ Oui, c'est réglé", '❌ Non, ça ne marche pas']);
               return;
             }
-            // Question libre → vraie IA (Gemini) via la fonction Edge
-            if (aiBusy) return;
-            aiBusy = true;
-            showTyping();
-            try {
-              const reply = await askSupportAI(rawText, session.aiHistory || []);
-              hideTyping();
-              if (reply) {
-                session.aiHistory = (session.aiHistory || []).concat([
-                  { role: 'user', text: rawText },
-                  { role: 'model', text: reply }
-                ]).slice(-10);
-                botSay(reply + '\n\nEst-ce que cela a réglé votre problème ?', ["✅ Oui, c'est réglé", '❌ Non, ça ne marche pas']);
-                session.stage = 'confirm';
-              } else {
-                throw new Error('réponse vide');
-              }
-            } catch (err) {
-              hideTyping();
-              session.unknown += 1;
-              if (session.unknown >= 2) {
-                session.stage = 'escalate';
-                botSay('⚠️ L\'assistant IA est momentanément injoignable. Voulez-vous que je transmette votre problème à l\'administrateur ? Il vous répondra dès que possible.', ['📤 Oui, transmets-le', '❌ Non, je réessaie']);
-              } else {
-                botSay('Pouvez-vous préciser votre problème ? Choisissez dans la liste ou écrivez-le avec vos mots :', QUICK_START.concat(['Autre problème']));
-              }
-            } finally {
-              aiBusy = false;
-            }
+            await askGemini(rawText);
             return;
+          }
+          if (stage === 'confirm') {
+            // Nouvelle question libre pendant la confirmation → renvoyée à l'IA
+            if (looksLikeQuestion(t) && !/^❌|non\b/.test(t)) {
+              await askGemini(rawText);
+              return;
+            }
           }
           if (stage === 'confirm') {
             const negatif = /(?:^|\s)❌|(?:^|\s)non\b|ne marche pas|pas réglé|pas résolu|pas resolu|toujours pas/.test(t);
