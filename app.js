@@ -2931,31 +2931,23 @@
         return String(text == null ? '' : text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       }
 
-      // Diagnostic instantané : règles par mots-clés (côté client, sans clé API).
-      function supportAiDiagnose(text, category) {
-        const t = String(text || '').toLowerCase();
-        const rules = [
-          { re: /mot de passe|connexion|connect|identifiant|session|déconnect|deconnecte|compte/,
-            tip: '🔐 Problème de compte : si le site vous déconnecte ou affiche « identifiant incorrect », fermez et rouvrez le site (Ctrl+F5 ou icône ↻) puis réessayez. Joignez une capture de l\'écran d\'erreur.' },
-          { re: /photo|image|capture|affiche|poster|publier|upload/,
-            tip: '📷 Problème d\'image : les photos sont compressées automatiquement avant publication. Si une annonce reste sans photo, vérifiez la connexion (le téléversement échoue souvent sur réseau mobile lent) et réessayez avec une image de moins de 5 Mo.' },
-          { re: /prix|fcfa|payer|paiement|wave|orange money|transfert/,
-            tip: '💳 Paiement : vérifiez que le numéro Wave / Orange Money saisi est correct et que le soldo est suffisant. Le paiement arrive toujours après contact avec le vendeur — le site n\'encaisse aucun argent.' },
-          { re: /invisible|apparaît pas|apparait pas|disparaît|disparait|pas visible|manque/,
-            tip: '👁 Élément introuvable : le plus souvent c\'est le cache du téléphone. Faites un rechargement forcé (Ctrl+F5 sur PC, ou fermez l\'onglet TWA et rouvrez-le). Si l\'annonce a été publiée par quelqu\'un d\'autre, elle peut avoir été signalée ou bloquée par l\'administrateur.' },
-          { re: /message|conversation|dialogue|whatsapp|contacter/,
-            tip: '✉️ Messagerie : les messages s\'affichent du plus récent en haut. Si un message « disparaît », rouvrez la conversation (le rafraîchissement se fait toutes les 10 secondes). Pour une réponse rapide, privilégiez le bouton WhatsApp du profil du vendeur.' },
-          { re: /lent|ralenti|freeze|bloque|plant|bug|erreur/,
-            tip: '⚙️ Ralentissement / bug : videz le cache du navigateur ou de l\'application, vérifiez votre connexion, puis faites un rechargement complet. Une capture d\'écran avec l\'heure précise aidera à identifier le problème.' }
-        ];
-        for (const rule of rules) {
-          if (rule.re.test(t)) return rule.tip;
-        }
-        if (t.length >= 15) {
-          return '📎 Votre signalement a été transmis. Une capture d\'écran aiderait beaucoup l\'administrateur à résoudre le problème plus vite — vous pouvez en ajouter une avant d\'envoyer.';
-        }
-        return '';
-      }
+      // Connaissances de l'assistant : règles par mots-clés (côté client, sans clé API).
+      const SUPPORT_RULES = [
+        { cat: 'compte', re: /mot de passe|connexion|connect|identifiant|session|déconnect|deconnecte|compte/,
+          tip: '🔐 Problème de compte : si le site vous déconnecte ou affiche « identifiant incorrect », fermez et rouvrez le site (Ctrl+F5 ou icône ↻) puis réessayez. Joignez une capture de l\'écran d\'erreur.' },
+        { cat: 'annonce', re: /photo|image|capture|affiche|poster|publier|upload|téléverser|televerser/,
+          tip: '📷 Problème d\'image : les photos sont compressées automatiquement avant publication. Si une annonce reste sans photo, vérifiez la connexion (le téléversement échoue souvent sur réseau mobile lent) et réessayez avec une image de moins de 5 Mo.' },
+        { cat: 'paiement', re: /prix|fcfa|payer|paiement|wave|orange money|transfert|solde/,
+          tip: '💳 Paiement : vérifiez que le numéro Wave / Orange Money saisi est correct et que le soldo est suffisant. Le paiement arrive toujours après contact avec le vendeur — le site n\'encaisse aucun argent.' },
+        { cat: 'annonce', re: /invisible|non visible|n.apparaît|n'apparait|disparaît|disparait|pas visible|manque|annonce/,
+          tip: '👁 Élément introuvable : le plus souvent c\'est le cache du téléphone. Faites un rechargement forcé (Ctrl+F5 sur PC, ou fermez l\'onglet TWA et rouvrez-le). Si l\'annonce a été publiée par quelqu\'un d\'autre, elle peut avoir été signalée ou bloquée par l\'administrateur.' },
+        { cat: 'message', re: /message|messagerie|conversation|dialogue|whatsapp|contacter/,
+          tip: '✉️ Messagerie : les messages s\'affichent du plus récent en haut. Si un message « disparaît », rouvrez la conversation (le rafraîchissement se fait toutes les 10 secondes). Pour une réponse rapide, privilégiez le bouton WhatsApp du profil du vendeur.' },
+        { cat: 'affichage', re: /affichage|design|mise en forme|bord|interface|thème|theme| écran blanc|ecran blanc/,
+          tip: '🖥 Affichage : faites un rechargement complet (Ctrl+F5 sur PC ; fermez et rouvrez l\'application sur mobile). Si le problème persiste, joignez une capture d\'écran de ce que vous voyez.' },
+        { cat: 'autre', re: /lent|ralenti|freeze|bloque|plant|bug|erreur|panne/,
+          tip: '⚙️ Ralentissement / bug : videz le cache du navigateur ou de l\'application, vérifiez votre connexion, puis faites un rechargement complet. Une capture d\'écran aidera à identifier le problème.' }
+      ];
 
       // Compresse une capture d'écran en JPEG (~900px max) pour tenir dans Supabase sans exploser la base.
       function compressSupportScreenshot(file) {
@@ -2987,91 +2979,172 @@
         const fab = document.getElementById('supportFabBtn');
         const modal = document.getElementById('supportModal');
         if (!fab || !modal) return;
-        const categoryInput = document.getElementById('supportCategoryInput');
-        const messageInput = document.getElementById('supportMessageInput');
+        const chatBody = document.getElementById('supportChatBody');
+        const chipsBox = document.getElementById('supportQuickChips');
+        const chatInput = document.getElementById('supportChatInput');
+        const sendBtn = document.getElementById('supportSendBtn');
+        const attachBtn = document.getElementById('supportAttachBtn');
         const screenshotInput = document.getElementById('supportScreenshotInput');
-        const screenshotPreview = document.getElementById('supportScreenshotPreview');
-        const screenshotClearBtn = document.getElementById('supportScreenshotClearBtn');
-        const phoneInput = document.getElementById('supportPhoneInput');
-        const aiBox = document.getElementById('supportAiBox');
-        const aiTip = document.getElementById('supportAiTip');
-        let pendingScreenshot = null;
+        let session = null;
         let submitBusy = false;
 
-        const open = () => { modal.classList.remove('hidden'); messageInput.focus(); };
         const close = () => { modal.classList.add('hidden'); };
-        const reset = () => {
-          messageInput.value = '';
-          screenshotInput.value = '';
-          pendingScreenshot = null;
-          screenshotPreview.classList.add('hidden');
-          screenshotClearBtn.classList.add('hidden');
-          aiBox.classList.add('hidden');
-          aiTip.textContent = '';
-        };
 
-        fab.addEventListener('click', open);
-        document.getElementById('closeSupportModalBtn').addEventListener('click', close);
-        document.getElementById('supportCancelBtn').addEventListener('click', close);
-        modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+        function newSession() {
+          session = { stage: 'problem', unknown: 0, transcript: [], screenshot: null, phone: '', category: 'autre' };
+          chatBody.innerHTML = '';
+          chipsBox.innerHTML = '';
+          chatInput.value = '';
+        }
 
-        // Diagnostic IA en temps réel pendant la saisie.
-        const runDiagnosis = () => {
-          const tip = supportAiDiagnose(messageInput.value, categoryInput.value);
-          if (tip) { aiTip.textContent = tip; aiBox.classList.remove('hidden'); } else { aiBox.classList.add('hidden'); }
-        };
-        let diagnosisTimer = null;
-        messageInput.addEventListener('input', () => { clearTimeout(diagnosisTimer); diagnosisTimer = setTimeout(runDiagnosis, 350); });
-        categoryInput.addEventListener('change', runDiagnosis);
+        function scrollChat() { chatBody.scrollTop = chatBody.scrollHeight; }
 
-        document.getElementById('supportScreenshotBtn').addEventListener('click', () => screenshotInput.click());
+        function addBubble(who, text) {
+          const div = document.createElement('div');
+          div.className = who === 'user'
+            ? 'ml-auto max-w-[85%] px-3.5 py-2.5 rounded-2xl rounded-br-sm bg-terracotta-600 text-white text-xs sm:text-sm whitespace-pre-wrap'
+            : 'mr-auto max-w-[88%] px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-white border border-stone-200 text-stone-800 text-xs sm:text-sm whitespace-pre-wrap';
+          div.textContent = text;
+          chatBody.appendChild(div);
+          scrollChat();
+          session.transcript.push(who === 'user' ? 'Utilisateur : ' + text : 'Assistant : ' + text);
+        }
+
+        function setChips(labels) {
+          chipsBox.innerHTML = '';
+          (labels || []).forEach((label) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'px-3 py-1.5 rounded-full border border-terracotta-300 text-terracotta-700 hover:bg-terracotta-50 text-xs font-semibold cursor-pointer';
+            b.textContent = label;
+            b.addEventListener('click', () => handleUser(label));
+            chipsBox.appendChild(b);
+          });
+        }
+
+        function botSay(text, chips) { addBubble('bot', text); setChips(chips); }
+
+        const QUICK_START = ['🔐 Compte / connexion', '👁 Annonce non visible', '💳 Paiement', '✉️ Messagerie', '🖥 Affichage / design'];
+
+        function handleUser(rawText) {
+          const text = String(rawText || '').trim();
+          if (!text) return;
+          addBubble('user', text);
+          chatInput.value = '';
+          route(text.toLowerCase(), text);
+        }
+
+        function route(t, rawText) {
+          const stage = session.stage;
+          if (stage === 'problem') {
+            const rule = SUPPORT_RULES.find((r) => r.re.test(t));
+            if (rule) {
+              session.category = rule.cat;
+              session.stage = 'confirm';
+              botSay(rule.tip + '\n\nEst-ce que cela a réglé votre problème ?', ["✅ Oui, c'est réglé", '❌ Non, ça ne marche pas']);
+              return;
+            }
+            session.unknown += 1;
+            if (session.unknown >= 2) {
+              session.stage = 'escalate';
+              botSay('🤔 Je n\'arrive pas à identifier le problème avec précision. Voulez-vous que je le transmette à l\'administrateur ? Il vous répondra dès que possible.', ['📤 Oui, transmets-le', '❌ Non, je réessaie']);
+            } else {
+              botSay('Pouvez-vous préciser votre problème ? Choisissez dans la liste ou écrivez-le avec vos mots :', QUICK_START.concat(['Autre problème']));
+            }
+            return;
+          }
+          if (stage === 'confirm') {
+            const negatif = /^❌|non[,.\s]|ne marche pas|pas réglé|pas resolu|toujours/.test(t);
+            if (!negatif && /(oui|yes|oko|resolu|réglé|reglé|merci|parfait|c est bon|c'est bon)/.test(t)) {
+              session.stage = 'done';
+              botSay('Parfait ! 🎉 Je suis content que ce soit réglé. Revenez me voir ici (bouton 💬) si besoin. Bonne continuation !', []);
+              showToast('Merci ! Problème réglé.');
+              return;
+            }
+            session.stage = 'escalate';
+            botSay('Le problème persiste donc. Je peux le transmettre à l\'administrateur — il vous répondra. Voulez-vous que je l\'envoie ?', ['📤 Oui, transmets-le', '❌ Non, je réessaie']);
+            return;
+          }
+          if (stage === 'escalate') {
+            if (/^❌|non[,.\s]|pas besoin|réessaie/.test(t)) {
+              session.stage = 'problem';
+              session.unknown = 0;
+              botSay('D\'accord, je vous laisse réessayer. Décrivez à nouveau le problème avec vos mots, ou choisissez dans la liste :', QUICK_START);
+            } else if (/(oui|yes|oko|d accord|envo|transmet|envoyer)/.test(t)) {
+              startCollect();
+            } else {
+              session.stage = 'problem';
+              session.unknown = 0;
+              botSay('D\'accord, je vous laisse réessayer. Décrivez à nouveau le problème avec vos mots, ou choisissez dans la liste :', QUICK_START);
+            }
+            return;
+          }
+          if (stage === 'collect') {
+            const digits = t.replace(/\D/g, '');
+            if (digits.length >= 8 && digits.length <= 15) session.phone = rawText.trim();
+            if (/envo|transmet|valide|c est bon|c'est bon|^ok$/.test(t)) { submitTicket(); return; }
+            botSay('Pour transmettre votre problème à l\'administrateur : joignez une capture avec le bouton 📎 (si possible), indiquez votre numéro de téléphone, puis tapez « envoyer ».', ['📤 Envoyer maintenant']);
+            return;
+          }
+          botSay('Le sujet est clos. Bonne continuation ! (Bouton 💬 pour rouvrir une discussion.)', []);
+        }
+
+        function startCollect() {
+          session.stage = 'collect';
+          botSay('Très bien, je prépare l\'envoi. 📎 Joignez une capture d\'écran si possible (bouton trombone à gauche), indiquez votre numéro de téléphone, puis tapez « envoyer » pour transmettre à l\'administrateur.', ['📤 Envoyer maintenant']);
+        }
+
+        async function submitTicket() {
+          if (submitBusy) return;
+          submitBusy = true;
+          try {
+            await sbInsert('support_tickets', {
+              category: session.category || 'autre',
+              message: (session.phone ? '📞 Téléphone : ' + session.phone + '\n' : '') + '— Conversation avec l\'assistant —\n' + session.transcript.join('\n'),
+              screenshot: session.screenshot,
+              contact_phone: session.phone || null,
+              status: 'nouveau'
+            });
+            recordTrafficEvent('support', 'Signalement envoyé via chat : ' + (SUPPORT_CATEGORIES[session.category] || session.category));
+            session.stage = 'done';
+            botSay('✅ Signalement transmis à l\'administrateur. ' + (SUPPORT_ADMIN_WHATSAPP ? 'Pour une urgence, écrivez-lui aussi sur WhatsApp : https://wa.me/' + SUPPORT_ADMIN_WHATSAPP : 'Il vous répondra depuis votre espace.'), []);
+            showToast('✅ Signalement envoyé — l\'administrateur vous répondra.');
+          } catch (err) {
+            console.error('Signalement impossible:', err);
+            botSay('⚠️ L\'envoi a échoué — vérifiez votre connexion internet puis tapez « envoyer » à nouveau.', ['📤 Réessayer']);
+          } finally {
+            submitBusy = false;
+          }
+        }
+
+        attachBtn.addEventListener('click', () => screenshotInput.click());
         screenshotInput.addEventListener('change', async () => {
           const file = screenshotInput.files && screenshotInput.files[0];
           if (!file) return;
-          pendingScreenshot = await compressSupportScreenshot(file);
-          if (pendingScreenshot) {
-            screenshotPreview.src = pendingScreenshot;
-            screenshotPreview.classList.remove('hidden');
-            screenshotClearBtn.classList.remove('hidden');
-            showToast('📷 Capture ajoutée à votre signalement.');
+          const dataUrl = await compressSupportScreenshot(file);
+          if (dataUrl) {
+            session.screenshot = dataUrl;
+            addBubble('user', '📎 [capture d\'écran jointe]');
+            showToast('📷 Capture jointe à la discussion.');
           } else {
             showToast('Impossible de lire cette image — essayez une capture classique (PNG/JPG).');
           }
-        });
-        screenshotClearBtn.addEventListener('click', () => {
-          pendingScreenshot = null;
           screenshotInput.value = '';
-          screenshotPreview.classList.add('hidden');
-          screenshotClearBtn.classList.add('hidden');
         });
 
-        document.getElementById('supportSubmitBtn').addEventListener('click', async () => {
-          if (submitBusy) return;
-          const message = messageInput.value.trim();
-          if (!message) { showToast('Merci de décrire votre problème avant d\'envoyer.'); messageInput.focus(); return; }
-          submitBusy = true;
-          const btn = document.getElementById('supportSubmitBtn');
-          btn.textContent = 'Envoi…'; btn.disabled = true;
-          try {
-            await sbInsert('support_tickets', {
-              category: categoryInput.value || 'autre',
-              message: message,
-              screenshot: pendingScreenshot,
-              contact_phone: phoneInput.value.trim() || null,
-              status: 'nouveau'
-            });
-            recordTrafficEvent('support', 'Signalement envoyé : ' + (SUPPORT_CATEGORIES[categoryInput.value] || categoryInput.value));
-            showToast('✅ Signalement envoyé — l\'administrateur vous répondra.');
-            reset();
-            close();
-          } catch (err) {
-            console.error('Signalement impossible:', err);
-            showToast('⚠️ Envoi impossible — vérifiez votre connexion et réessayez.');
-          } finally {
-            btn.textContent = 'Envoyer le signalement'; btn.disabled = false;
-            submitBusy = false;
+        sendBtn.addEventListener('click', () => handleUser(chatInput.value));
+        chatInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); handleUser(chatInput.value); } });
+
+        fab.addEventListener('click', () => {
+          modal.classList.remove('hidden');
+          if (!session) newSession();
+          if (!chatBody.childElementCount) {
+            botSay('Bonjour 👋 Je suis l\'assistant de Thies-Express. Décrivez votre problème en quelques mots — je vous propose une solution immédiate.', QUICK_START);
           }
+          chatInput.focus();
         });
+        document.getElementById('closeSupportModalBtn').addEventListener('click', close);
+        modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
 
         // Actions admin (traité / suppression / WhatsApp) — délégation d'événements.
         const adminList = document.getElementById('supportTicketsList');
