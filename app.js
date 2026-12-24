@@ -3295,6 +3295,11 @@
           if (isMobile() && window.scrollX !== 0) window.scrollTo(0, window.scrollY);
         }, { passive: true });
         document.addEventListener('focusin', () => setTimeout(reframe, 350));
+        // Quand le clavier se referme, on recadre l'affichage (pas de décalage résiduel)
+        document.addEventListener('focusout', () => setTimeout(reframe, 250));
+        document.addEventListener('focusout', () => setTimeout(() => {
+          if (isMobile() && window.scrollX !== 0) window.scrollTo(0, window.scrollY);
+        }, 250));
         window.addEventListener('resize', () => setTimeout(reframe, 150));
         if (window.visualViewport) {
           window.visualViewport.addEventListener('resize', () => setTimeout(reframe, 150));
