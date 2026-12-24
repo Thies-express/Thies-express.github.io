@@ -2773,6 +2773,14 @@
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('sw.js').catch((err) => console.error('SW:', err));
         });
+        // Mobile : si une nouvelle version prend le contrôle, recharger une fois
+        // pour que l'app ne reste pas "en mémoire" avec l'ancien code.
+        let _swReloadDone = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (_swReloadDone) return;
+          _swReloadDone = true;
+          setTimeout(() => location.reload(), 400);
+        });
       }
 
       // ===== Sauvegarde d'une recherche =====
