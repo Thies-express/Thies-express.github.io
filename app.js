@@ -1929,6 +1929,14 @@
       document.getElementById('closeAdminModalBtn').addEventListener('click', closeAdminModal);
       document.getElementById('cancelAdminLoginBtn').addEventListener('click', closeAdminModal);
 
+      // Bouton « Déconnexion admin » du tableau de bord : ferme la session et le modal.
+      document.getElementById('adminLogoutBtn').addEventListener('click', () => {
+        isAdminAuthenticated = false;
+        clearTimeout(adminSessionTimeout);
+        closeAdminModal();
+        showToast('Déconnecté du mode administrateur.');
+      });
+
       adminLoginForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const now = Date.now();
