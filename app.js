@@ -3290,6 +3290,10 @@
             }
           }
         };
+        // Garde-fou : aucun défilement horizontal ne doit rester visible sur mobile
+        window.addEventListener('scroll', () => {
+          if (isMobile() && window.scrollX !== 0) window.scrollTo(0, window.scrollY);
+        }, { passive: true });
         document.addEventListener('focusin', () => setTimeout(reframe, 350));
         window.addEventListener('resize', () => setTimeout(reframe, 150));
         if (window.visualViewport) {
