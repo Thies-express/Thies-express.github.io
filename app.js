@@ -1953,18 +1953,14 @@
         let authenticated = false;
         try {
           const adminKey = 'admin:' + adminUser.toLowerCase();
-          const rows = await sbSelect('accounts', `phone_key=eq.${encodeURIComponent(adminKey)}&select=password_hash&limit=1`);
-          if (rows && rows.length) {
-            if (!rows[0].password_hash) {
-              // Mot de passe admin perdu (colonne restaurée vide) : réinitialisation.
-              await sbUpsert('accounts', [{ phone_key: adminKey, name: adminUser, phone: '', password_hash: enteredHash, default_payment: '' }]);
-              authenticated = true;
-              showToast('Mot de passe administrateur réinitialisé.');
-            } else {
-              authenticated = enteredHash === rows[0].password_hash;
-            }
-          } else {
-            // Tout premier accès : cet identifiant devient administrateur (à faire immédiatement)
+          // Vérification stricte : seul un identifiant admin EXISTANT avec le bon mot de passe passe.
+          // La création automatique n'est permise que s'il n'existe AUCUN compte admin (tout premier déploiement).
+          const allAdmins = await sbSelect('accounts', `phone_key=like.admin:*&select=phone_key,password_hash&limit=50`);
+          const match = (allAdmins || []).find((row) => row.phone_key === adminKey);
+          if (match) {
+            authenticated = Boolean(match.password_hash) && enteredHash === match.password_hash;
+          } else if (!allAdmins || allAdmins.length === 0) {
+            // Tout premier accès absolu : cet identifiant devient administrateur (à faire immédiatement)
             await sbUpsert('accounts', [{ phone_key: adminKey, name: adminUser, phone: '', password_hash: enteredHash, default_payment: '' }]);
             authenticated = true;
             showToast('Compte administrateur créé. Notez vos identifiants précieusement.');
