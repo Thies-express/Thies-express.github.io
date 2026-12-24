@@ -2975,6 +2975,18 @@
         });
       }
 
+      // Appel à la vraie IA (Gemini) via la fonction Edge Supabase — clé cachée côté serveur.
+      async function askSupportAI(message, history) {
+        const res = await fetch(`${SB_URL}/functions/v1/support-ai`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` },
+          body: JSON.stringify({ message, history })
+        });
+        if (!res.ok) throw new Error('IA indisponible (' + res.status + ')');
+        const data = await res.json();
+        return String(data.reply || '').trim();
+      }
+
       function initSupportWidget() {
         const fab = document.getElementById('supportFabBtn');
         const modal = document.getElementById('supportModal');
@@ -3034,7 +3046,22 @@
           route(text.toLowerCase(), text);
         }
 
-        function route(t, rawText) {
+        let aiBusy = false;
+
+        function showTyping() {
+          const div = document.createElement('div');
+          div.className = 'mr-auto px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-white border border-stone-200 text-stone-400 text-xs italic';
+          div.id = 'supportTyping';
+          div.textContent = 'l\'assistant IA réfléchit…';
+          chatBody.appendChild(div);
+          scrollChat();
+        }
+        function hideTyping() {
+          const el = document.getElementById('supportTyping');
+          el && el.remove();
+        }
+
+        async function route(t, rawText) {
           const stage = session.stage;
           if (stage === 'problem') {
             const rule = SUPPORT_RULES.find((r) => r.re.test(t));
@@ -3044,18 +3071,40 @@
               botSay(rule.tip + '\n\nEst-ce que cela a réglé votre problème ?', ["✅ Oui, c'est réglé", '❌ Non, ça ne marche pas']);
               return;
             }
-            session.unknown += 1;
-            if (session.unknown >= 2) {
-              session.stage = 'escalate';
-              botSay('🤔 Je n\'arrive pas à identifier le problème avec précision. Voulez-vous que je le transmette à l\'administrateur ? Il vous répondra dès que possible.', ['📤 Oui, transmets-le', '❌ Non, je réessaie']);
-            } else {
-              botSay('Pouvez-vous préciser votre problème ? Choisissez dans la liste ou écrivez-le avec vos mots :', QUICK_START.concat(['Autre problème']));
+            // Question libre → vraie IA (Gemini) via la fonction Edge
+            if (aiBusy) return;
+            aiBusy = true;
+            showTyping();
+            try {
+              const reply = await askSupportAI(rawText, session.aiHistory || []);
+              hideTyping();
+              if (reply) {
+                session.aiHistory = (session.aiHistory || []).concat([
+                  { role: 'user', text: rawText },
+                  { role: 'model', text: reply }
+                ]).slice(-10);
+                botSay(reply + '\n\nEst-ce que cela a réglé votre problème ?', ["✅ Oui, c'est réglé", '❌ Non, ça ne marche pas']);
+                session.stage = 'confirm';
+              } else {
+                throw new Error('réponse vide');
+              }
+            } catch (err) {
+              hideTyping();
+              session.unknown += 1;
+              if (session.unknown >= 2) {
+                session.stage = 'escalate';
+                botSay('⚠️ L\'assistant IA est momentanément injoignable. Voulez-vous que je transmette votre problème à l\'administrateur ? Il vous répondra dès que possible.', ['📤 Oui, transmets-le', '❌ Non, je réessaie']);
+              } else {
+                botSay('Pouvez-vous préciser votre problème ? Choisissez dans la liste ou écrivez-le avec vos mots :', QUICK_START.concat(['Autre problème']));
+              }
+            } finally {
+              aiBusy = false;
             }
             return;
           }
           if (stage === 'confirm') {
-            const negatif = /^❌|non[,.\s]|ne marche pas|pas réglé|pas resolu|toujours/.test(t);
-            if (!negatif && /(oui|yes|oko|resolu|réglé|reglé|merci|parfait|c est bon|c'est bon)/.test(t)) {
+            const negatif = /(?:^|\s)❌|(?:^|\s)non\b|ne marche pas|pas réglé|pas résolu|pas resolu|toujours pas/.test(t);
+            if (!negatif && /(?:^|\s)(oui|yes|oko|résolu|resolu|réglé|reglé|merci|parfait|c'est bon|c est bon)(?:\s|[,.!?]|$)/.test(t)) {
               session.stage = 'done';
               botSay('Parfait ! 🎉 Je suis content que ce soit réglé. Revenez me voir ici (bouton 💬) si besoin. Bonne continuation !', []);
               showToast('Merci ! Problème réglé.');
@@ -3066,7 +3115,7 @@
             return;
           }
           if (stage === 'escalate') {
-            if (/^❌|non[,.\s]|pas besoin|réessaie/.test(t)) {
+            if (/(?:^|\s)❌|(?:^|\s)non\b|pas besoin|réessaie/.test(t)) {
               session.stage = 'problem';
               session.unknown = 0;
               botSay('D\'accord, je vous laisse réessayer. Décrivez à nouveau le problème avec vos mots, ou choisissez dans la liste :', QUICK_START);
