@@ -234,6 +234,15 @@
         return res.json();
       }
 
+      // Lecture Supabase avec reprises : le réseau mobile coupe souvent la 1re requête.
+      async function sbSelectWithRetry(table, query, tries = 3) {
+        let lastErr;
+        for (let i = 0; i < tries; i++) {
+          try { return await sbSelect(table, query); } catch (err) { lastErr = err; await new Promise((r) => setTimeout(r, 700 * (i + 1))); }
+        }
+        throw lastErr;
+      }
+
       async function sbUpsert(table, rows) {
         const res = await fetch(`${SB_URL}/rest/v1/${table}`, {
           method: 'POST',
@@ -379,7 +388,7 @@
 
       async function refreshAdsFromSupabase() {
         try {
-          const rows = await sbSelect('ads', 'select=*&order=created_at.desc');
+          const rows = await sbSelectWithRetry('ads', 'select=*&order=created_at.desc');
           const deleted = getDeletedAdIds();
           ads = rows.filter((row) => !deleted.includes(row.id)).map(adFromDb);
           saveAds(ads);
@@ -2138,7 +2147,7 @@
       // ===== Vendeurs vérifiés (Supabase table verified_sellers) =====
       async function loadVerifiedSellers() {
         try {
-          const rows = await sbSelect('verified_sellers', 'select=phone_key&limit=1000');
+          const rows = await sbSelectWithRetry('verified_sellers', 'select=phone_key&limit=1000');
           verifiedSellers = new Set(rows.map((row) => String(row.phone_key)));
           renderAds();
         } catch (err) {
@@ -2528,7 +2537,7 @@
         if (!list) return;
         list.innerHTML = '<div class="p-3.5 text-stone-500">Chargement…</div>';
         try {
-          const rows = await sbSelect('accounts', 'select=phone_key,name,phone,default_payment,created_at&order=created_at.desc&limit=500');
+          const rows = await sbSelectWithRetry('accounts', 'select=phone_key,name,phone,default_payment,created_at&order=created_at.desc&limit=500');
           const countEl = document.getElementById('usersListCount');
           if (countEl) countEl.textContent = rows.length + ' compte(s)';
           if (!rows.length) {
@@ -2611,7 +2620,7 @@
 
       async function loadBlockedUsers() {
         try {
-          const rows = await sbSelect('blocked_users', 'select=phone_key&limit=2000');
+          const rows = await sbSelectWithRetry('blocked_users', 'select=phone_key&limit=2000');
           blockedPhones = new Set(rows.map((row) => String(row.phone_key)));
         } catch (err) {
           console.error('Liste de blocage indisponible:', err);
