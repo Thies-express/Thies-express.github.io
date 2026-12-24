@@ -1798,6 +1798,7 @@
         renderDistrictStats();
         renderBlockedUsersAdmin();
         renderUsersAdmin();
+        loadSupportTickets();
         loadAdminRemoteStats();
 
         const waveCount = ads.filter((a) => a.paymentMethod === 'Wave').length;
@@ -2908,7 +2909,242 @@
         }, 5000);
       })();
 
+      // ===== Support piloté par IA (table Supabase support_tickets) =====
+      // Numéro WhatsApp de l'administrateur pour les urgences (ex: '221771234567').
+      // Laisser vide pour désactiver le bouton WhatsApp dans la section admin.
+      const SUPPORT_ADMIN_WHATSAPP = '221777268653';
+
+      const SUPPORT_CATEGORIES = {
+        affichage: 'Affichage / design',
+        annonce: 'Annonce non visible',
+        compte: 'Compte / connexion',
+        paiement: 'Paiement',
+        message: 'Messagerie',
+        autre: 'Autre'
+      };
+
+      function supportEsc(text) {
+        return String(text == null ? '' : text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      // Diagnostic instantané : règles par mots-clés (côté client, sans clé API).
+      function supportAiDiagnose(text, category) {
+        const t = String(text || '').toLowerCase();
+        const rules = [
+          { re: /mot de passe|connexion|connect|identifiant|session|déconnect|deconnecte|compte/,
+            tip: '🔐 Problème de compte : si le site vous déconnecte ou affiche « identifiant incorrect », fermez et rouvrez le site (Ctrl+F5 ou icône ↻) puis réessayez. Joignez une capture de l\'écran d\'erreur.' },
+          { re: /photo|image|capture|affiche|poster|publier|upload/,
+            tip: '📷 Problème d\'image : les photos sont compressées automatiquement avant publication. Si une annonce reste sans photo, vérifiez la connexion (le téléversement échoue souvent sur réseau mobile lent) et réessayez avec une image de moins de 5 Mo.' },
+          { re: /prix|fcfa|payer|paiement|wave|orange money|transfert/,
+            tip: '💳 Paiement : vérifiez que le numéro Wave / Orange Money saisi est correct et que le soldo est suffisant. Le paiement arrive toujours après contact avec le vendeur — le site n\'encaisse aucun argent.' },
+          { re: /invisible|apparaît pas|apparait pas|disparaît|disparait|pas visible|manque/,
+            tip: '👁 Élément introuvable : le plus souvent c\'est le cache du téléphone. Faites un rechargement forcé (Ctrl+F5 sur PC, ou fermez l\'onglet TWA et rouvrez-le). Si l\'annonce a été publiée par quelqu\'un d\'autre, elle peut avoir été signalée ou bloquée par l\'administrateur.' },
+          { re: /message|conversation|dialogue|whatsapp|contacter/,
+            tip: '✉️ Messagerie : les messages s\'affichent du plus récent en haut. Si un message « disparaît », rouvrez la conversation (le rafraîchissement se fait toutes les 10 secondes). Pour une réponse rapide, privilégiez le bouton WhatsApp du profil du vendeur.' },
+          { re: /lent|ralenti|freeze|bloque|plant|bug|erreur/,
+            tip: '⚙️ Ralentissement / bug : videz le cache du navigateur ou de l\'application, vérifiez votre connexion, puis faites un rechargement complet. Une capture d\'écran avec l\'heure précise aidera à identifier le problème.' }
+        ];
+        for (const rule of rules) {
+          if (rule.re.test(t)) return rule.tip;
+        }
+        if (t.length >= 15) {
+          return '📎 Votre signalement a été transmis. Une capture d\'écran aiderait beaucoup l\'administrateur à résoudre le problème plus vite — vous pouvez en ajouter une avant d\'envoyer.';
+        }
+        return '';
+      }
+
+      // Compresse une capture d'écran en JPEG (~900px max) pour tenir dans Supabase sans exploser la base.
+      function compressSupportScreenshot(file) {
+        return new Promise((resolve) => {
+          if (!file || !/^image\//.test(file.type)) { resolve(null); return; }
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              try {
+                const maxW = 900;
+                const scale = Math.min(1, maxW / img.width);
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(img.width * scale));
+                canvas.height = Math.max(1, Math.round(img.height * scale));
+                canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                resolve(canvas.toDataURL('image/jpeg', 0.7));
+              } catch (err) { resolve(null); }
+            };
+            img.onerror = () => resolve(null);
+            img.src = reader.result;
+          };
+          reader.onerror = () => resolve(null);
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function initSupportWidget() {
+        const fab = document.getElementById('supportFabBtn');
+        const modal = document.getElementById('supportModal');
+        if (!fab || !modal) return;
+        const categoryInput = document.getElementById('supportCategoryInput');
+        const messageInput = document.getElementById('supportMessageInput');
+        const screenshotInput = document.getElementById('supportScreenshotInput');
+        const screenshotPreview = document.getElementById('supportScreenshotPreview');
+        const screenshotClearBtn = document.getElementById('supportScreenshotClearBtn');
+        const phoneInput = document.getElementById('supportPhoneInput');
+        const aiBox = document.getElementById('supportAiBox');
+        const aiTip = document.getElementById('supportAiTip');
+        let pendingScreenshot = null;
+        let submitBusy = false;
+
+        const open = () => { modal.classList.remove('hidden'); messageInput.focus(); };
+        const close = () => { modal.classList.add('hidden'); };
+        const reset = () => {
+          messageInput.value = '';
+          screenshotInput.value = '';
+          pendingScreenshot = null;
+          screenshotPreview.classList.add('hidden');
+          screenshotClearBtn.classList.add('hidden');
+          aiBox.classList.add('hidden');
+          aiTip.textContent = '';
+        };
+
+        fab.addEventListener('click', open);
+        document.getElementById('closeSupportModalBtn').addEventListener('click', close);
+        document.getElementById('supportCancelBtn').addEventListener('click', close);
+        modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+
+        // Diagnostic IA en temps réel pendant la saisie.
+        const runDiagnosis = () => {
+          const tip = supportAiDiagnose(messageInput.value, categoryInput.value);
+          if (tip) { aiTip.textContent = tip; aiBox.classList.remove('hidden'); } else { aiBox.classList.add('hidden'); }
+        };
+        let diagnosisTimer = null;
+        messageInput.addEventListener('input', () => { clearTimeout(diagnosisTimer); diagnosisTimer = setTimeout(runDiagnosis, 350); });
+        categoryInput.addEventListener('change', runDiagnosis);
+
+        document.getElementById('supportScreenshotBtn').addEventListener('click', () => screenshotInput.click());
+        screenshotInput.addEventListener('change', async () => {
+          const file = screenshotInput.files && screenshotInput.files[0];
+          if (!file) return;
+          pendingScreenshot = await compressSupportScreenshot(file);
+          if (pendingScreenshot) {
+            screenshotPreview.src = pendingScreenshot;
+            screenshotPreview.classList.remove('hidden');
+            screenshotClearBtn.classList.remove('hidden');
+            showToast('📷 Capture ajoutée à votre signalement.');
+          } else {
+            showToast('Impossible de lire cette image — essayez une capture classique (PNG/JPG).');
+          }
+        });
+        screenshotClearBtn.addEventListener('click', () => {
+          pendingScreenshot = null;
+          screenshotInput.value = '';
+          screenshotPreview.classList.add('hidden');
+          screenshotClearBtn.classList.add('hidden');
+        });
+
+        document.getElementById('supportSubmitBtn').addEventListener('click', async () => {
+          if (submitBusy) return;
+          const message = messageInput.value.trim();
+          if (!message) { showToast('Merci de décrire votre problème avant d\'envoyer.'); messageInput.focus(); return; }
+          submitBusy = true;
+          const btn = document.getElementById('supportSubmitBtn');
+          btn.textContent = 'Envoi…'; btn.disabled = true;
+          try {
+            await sbInsert('support_tickets', {
+              category: categoryInput.value || 'autre',
+              message: message,
+              screenshot: pendingScreenshot,
+              contact_phone: phoneInput.value.trim() || null,
+              status: 'nouveau'
+            });
+            recordTrafficEvent('support', 'Signalement envoyé : ' + (SUPPORT_CATEGORIES[categoryInput.value] || categoryInput.value));
+            showToast('✅ Signalement envoyé — l\'administrateur vous répondra.');
+            reset();
+            close();
+          } catch (err) {
+            console.error('Signalement impossible:', err);
+            showToast('⚠️ Envoi impossible — vérifiez votre connexion et réessayez.');
+          } finally {
+            btn.textContent = 'Envoyer le signalement'; btn.disabled = false;
+            submitBusy = false;
+          }
+        });
+
+        // Actions admin (traité / suppression / WhatsApp) — délégation d'événements.
+        const adminList = document.getElementById('supportTicketsList');
+        if (adminList) {
+          adminList.addEventListener('click', async (e) => {
+            const btn = e.target.closest('button[data-action]');
+            if (!btn) return;
+            const id = btn.getAttribute('data-id');
+            const action = btn.getAttribute('data-action');
+            try {
+              if (action === 'traite') {
+                await sbUpdate('support_tickets', 'id=eq.' + encodeURIComponent(id), { status: 'traite' });
+                showToast('Signalement marqué comme traité.');
+                loadSupportTickets();
+              } else if (action === 'supprimer') {
+                if (!window.confirm('Supprimer définitivement ce signalement ?')) return;
+                await sbDelete('support_tickets', 'id=eq.' + encodeURIComponent(id));
+                showToast('Signalement supprimé.');
+                loadSupportTickets();
+              } else if (action === 'ouvrir') {
+                const src = btn.getAttribute('data-src');
+                if (src) window.open(src, '_blank');
+              }
+            } catch (err) {
+              console.error('Action support impossible:', err);
+              showToast('⚠️ Action impossible — réessayez.');
+            }
+          });
+        }
+      }
+
+      async function loadSupportTickets() {
+        const list = document.getElementById('supportTicketsList');
+        const countEl = document.getElementById('supportTicketsCount');
+        if (!list) return;
+        try {
+          const rows = await sbSelectWithRetry('support_tickets', 'select=*&order=created_at.desc&limit=200');
+          const nouveau = rows.filter((r) => r.status === 'nouveau').length;
+          if (countEl) countEl.textContent = rows.length + ' signalement(s)' + (nouveau ? ' — ' + nouveau + ' nouveau(x)' : '');
+          if (!rows.length) {
+            list.innerHTML = '<div class="p-3.5 text-stone-500">Aucun signalement pour le moment. 🎉</div>';
+            return;
+          }
+          list.innerHTML = rows.map((row) => {
+            const date = new Date(row.created_at);
+            const dateLabel = isNaN(date.getTime()) ? '' : date.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+            const cat = SUPPORT_CATEGORIES[row.category] || row.category || 'Autre';
+            const traite = row.status === 'traite';
+            const phoneDigits = String(row.contact_phone || '').replace(/\D/g, '');
+            const waLink = phoneDigits ? 'https://wa.me/' + (phoneDigits.startsWith('221') ? phoneDigits : '221' + phoneDigits) : '';
+            const shot = row.screenshot ? `<button type="button" data-action="ouvrir" data-id="${row.id}" data-src="${supportEsc(row.screenshot)}" class="mt-1.5 block cursor-pointer" title="Agrandir la capture"><img src="${supportEsc(row.screenshot)}" alt="Capture" class="h-16 rounded-lg border border-stone-200 object-cover" /></button>` : '';
+            return `<div class="p-3.5 ${traite ? 'bg-stone-50 opacity-70' : 'bg-white'}">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="font-bold text-stone-800">${supportEsc(cat)}</span>
+                <span class="text-[10px] text-stone-400">${supportEsc(dateLabel)}</span>
+              </div>
+              <div class="mt-1 text-stone-700 whitespace-pre-wrap">${supportEsc(row.message)}</div>
+              ${shot}
+              <div class="mt-2 flex items-center gap-2 flex-wrap">
+                ${traite ? '<span class="px-2 py-0.5 rounded-full bg-stone-200 text-stone-600 font-semibold">Traité</span>' : '<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-semibold">Nouveau</span>'}
+                ${row.contact_phone ? `<span class="text-stone-500">📞 ${supportEsc(row.contact_phone)}</span>` : ''}
+                ${!traite ? `<button type="button" data-action="traite" data-id="${row.id}" class="px-2.5 py-1 rounded-lg bg-pine-700 hover:bg-pine-800 text-white font-semibold cursor-pointer">Marquer traité</button>` : ''}
+                ${waLink ? `<a href="${waLink}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-green-600 hover:bg-green-700 text-white font-semibold">WhatsApp</a>` : ''}
+                ${SUPPORT_ADMIN_WHATSAPP ? `<a href="https://wa.me/${SUPPORT_ADMIN_WHATSAPP}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg border border-green-600 text-green-700 hover:bg-green-50 font-semibold">Me notifier sur WhatsApp</a>` : ''}
+                <button type="button" data-action="supprimer" data-id="${row.id}" class="px-2.5 py-1 rounded-lg border border-red-300 text-red-600 hover:bg-red-50 font-semibold cursor-pointer">Supprimer</button>
+              </div>
+            </div>`;
+          }).join('');
+        } catch (err) {
+          console.error('Signalements indisponibles:', err);
+          list.innerHTML = '<div class="p-3.5 text-stone-500">Signalements indisponibles pour le moment.</div>';
+          if (countEl) countEl.textContent = '';
+        }
+      }
+
       // Initialisation
+      initSupportWidget();
       recordTrafficEvent('visit', 'Ouverture de la plateforme Thies-Express');
       recordVisitGlobal();
       updateAccountUI();
@@ -2920,5 +3156,6 @@
       loadVerifiedSellers();
       loadAdViewCounts();
       loadBlockedUsers();
+      loadSupportTickets();
       openAdFromHash();
     })();

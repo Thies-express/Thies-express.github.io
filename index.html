@@ -760,7 +760,7 @@
       <div class="sticky top-0 z-10 px-5 py-4 bg-stone-900 text-white flex items-center justify-between gap-3">
         <div>
           <h3 class="text-base sm:text-lg font-bold">Mon profil vendeur — Thies-Express</h3>
-          <p class="text-xs text-stone-300">Visibilité de vos annonces publiées • build v2.8</p>
+          <p class="text-xs text-stone-300">Visibilité de vos annonces publiées • build v2.9</p>
         </div>
         <button type="button" id="closeProfileBtn" class="px-3 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800 font-semibold cursor-pointer">← Retour au site</button>
       </div>
@@ -803,7 +803,7 @@
       <div class="px-5 py-4 bg-stone-900 text-white flex items-center justify-between gap-3">
         <div>
           <h3 class="text-base sm:text-lg font-bold">Espace Administrateur — Thies-Express</h3>
-          <p class="text-xs text-stone-300">Accès réservé avec vos identifiants • Suivi du trafic • build v2.8</p>
+          <p class="text-xs text-stone-300">Accès réservé avec vos identifiants • Suivi du trafic • build v2.9</p>
         </div>
         <button type="button" id="closeAdminModalBtn" class="px-3 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800 font-semibold cursor-pointer" aria-label="Fermer">
           ← Retour au site
@@ -1061,6 +1061,17 @@
           </div>
         </div>
 
+        <!-- Support : signalements des utilisateurs -->
+        <div class="rounded-2xl border border-stone-200 bg-white overflow-hidden">
+          <div class="px-4 py-3 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
+            <h4 class="text-sm font-bold text-stone-900">🆘 Support — signalements utilisateurs</h4>
+            <span id="supportTicketsCount" class="text-[11px] font-semibold text-stone-500"></span>
+          </div>
+          <div id="supportTicketsList" class="divide-y divide-stone-100 max-h-72 overflow-y-auto text-xs">
+            <!-- Injecté dynamiquement -->
+          </div>
+        </div>
+
         <!-- Modifier ses identifiants administrateur -->
         <form id="adminCredentialsForm" class="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-3">
           <h4 class="text-sm font-bold text-stone-900">Changer mes identifiants administrateur</h4>
@@ -1100,11 +1111,67 @@
     </div>
   </div>
 
+  <!-- Bouton flottant Assistance (support IA) -->
+  <button type="button" id="supportFabBtn" aria-label="Assistance" class="fixed bottom-4 left-4 z-40 w-12 h-12 rounded-full bg-stone-900 hover:bg-stone-800 text-white shadow-lg border border-stone-700 flex items-center justify-center text-xl cursor-pointer" title="Assistance">
+    💬
+  </button>
+
+  <!-- Modale de support (signalement de problème) -->
+  <div id="supportModal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-xl border border-stone-200 overflow-hidden max-h-[92vh] overflow-y-auto">
+      <div class="px-5 py-4 bg-stone-900 text-white flex items-center justify-between gap-3 sticky top-0">
+        <div>
+          <h3 class="text-base font-bold">Assistance Thies-Express</h3>
+          <p class="text-xs text-stone-300">Décrivez votre problème — l'assistant propose une solution immédiate</p>
+        </div>
+        <button type="button" id="closeSupportModalBtn" class="px-3 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800 font-semibold cursor-pointer" aria-label="Fermer">✕</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div id="supportAiBox" class="hidden p-3.5 rounded-xl bg-pine-50 border border-pine-200 text-xs text-pine-900 space-y-1">
+          <div class="font-bold">🤖 Assistant IA</div>
+          <div id="supportAiTip"></div>
+        </div>
+        <div>
+          <label for="supportCategoryInput" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Type de problème</label>
+          <select id="supportCategoryInput" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:border-terracotta-500">
+            <option value="affichage">Problème d'affichage / design</option>
+            <option value="annonce">Problème avec une annonce</option>
+            <option value="compte">Problème de compte / connexion</option>
+            <option value="paiement">Problème de paiement (Wave / Orange Money)</option>
+            <option value="message">Problème de messagerie</option>
+            <option value="autre">Autre problème</option>
+          </select>
+        </div>
+        <div>
+          <label for="supportMessageInput" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Décrivez le problème *</label>
+          <textarea id="supportMessageInput" rows="3" placeholder="Ex : je vois une erreur quand je publie une annonce…" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-terracotta-500"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Capture d'écran (facultatif mais très utile)</label>
+          <div class="flex items-center gap-2">
+            <input type="file" id="supportScreenshotInput" accept="image/*" class="hidden" />
+            <button type="button" id="supportScreenshotBtn" class="px-4 py-2.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-700 text-xs font-semibold cursor-pointer">📷 Ajouter une capture</button>
+            <button type="button" id="supportScreenshotClearBtn" class="hidden px-3 py-2 rounded-xl text-red-600 hover:bg-red-50 text-xs font-semibold cursor-pointer">Retirer</button>
+          </div>
+          <img id="supportScreenshotPreview" class="hidden mt-2 rounded-xl border border-stone-200 max-h-40" alt="Aperçu de la capture" />
+        </div>
+        <div>
+          <label for="supportPhoneInput" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Votre numéro (facultatif, pour vous recontacter)</label>
+          <input id="supportPhoneInput" type="tel" inputmode="tel" placeholder="Ex : 77 123 45 67" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-terracotta-500" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pb-1">
+          <button type="button" id="supportCancelBtn" class="px-4 py-2.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-700 text-sm font-semibold cursor-pointer">Annuler</button>
+          <button type="button" id="supportSubmitBtn" class="px-5 py-2.5 rounded-xl bg-terracotta-600 hover:bg-terracotta-700 text-white text-sm font-bold cursor-pointer">Envoyer le signalement</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Notification toast discrète -->
   <div id="toastBanner" class="fixed bottom-4 right-4 z-50 hidden max-w-sm bg-stone-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-lg border border-stone-700">
     <span id="toastMessage"></span>
   </div>
 
-  <script src="app.js?v=20261224b"></script>
+  <script src="app.js?v=20261224c"></script>
 </body>
 </html>
