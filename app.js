@@ -3268,6 +3268,37 @@
         }
       }
 
+      // Recadrage automatique mobile : quand le clavier s'ouvre (focus sur un champ)
+      // ou que la modale dépasse de l'écran, on remet l'affichage dans le cadre.
+      function initMobileReframe() {
+        const isMobile = () => window.matchMedia('(max-width: 639.98px)').matches;
+        const reframe = () => {
+          if (!isMobile()) return;
+          // Pas de débordement horizontal parasite
+          if (document.documentElement.scrollLeft !== 0) document.documentElement.scrollLeft = 0;
+          if (document.body.scrollLeft !== 0) document.body.scrollLeft = 0;
+          // Si un champ d'une modale a le focus, on s'assure que la modale reste visible
+          const active = document.activeElement;
+          if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) {
+            const modal = active.closest('.fixed.inset-0');
+            if (modal && !modal.classList.contains('hidden')) {
+              // recentre la modale dans le viewport visible (clavier inclus)
+              const rect = modal.querySelector(':scope > div')?.getBoundingClientRect();
+              if (rect && (rect.bottom > window.innerHeight || rect.top < 0)) {
+                active.scrollIntoView({ block: 'center', behavior: 'smooth' });
+              }
+            }
+          }
+        };
+        document.addEventListener('focusin', () => setTimeout(reframe, 350));
+        window.addEventListener('resize', () => setTimeout(reframe, 150));
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener('resize', () => setTimeout(reframe, 150));
+        }
+        window.addEventListener('orientationchange', () => setTimeout(reframe, 400));
+      }
+      initMobileReframe();
+
       // Initialisation
       initSupportWidget();
       recordTrafficEvent('visit', 'Ouverture de la plateforme Thies-Express');

@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Thies-Express</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -40,6 +40,8 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
+    /* Recadrage mobile : pas de débordement horizontal quand le clavier s'ouvre */
+    html, body { overflow-x: hidden; max-width: 100vw; }
     body {
       background-image:
         radial-gradient(1100px 420px at 88% -60px, rgb(255 237 213 / .75), transparent 65%),
@@ -51,6 +53,8 @@
     @media (max-width: 639.98px) {
       #connectedChip { display: none !important; }
       input, select, textarea { font-size: 16px; }
+      /* Les modales restent dans l'écran même quand le clavier est ouvert */
+      .fixed.inset-0 { max-width: 100vw; }
     }
     .lift-card { transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease; }
     .lift-card:hover { transform: translateY(-4px); box-shadow: 0 16px 34px -16px rgb(120 53 15 / .25); }
@@ -1146,6 +1150,6 @@
     <span id="toastMessage"></span>
   </div>
 
-  <script src="app.js?v=20261224i"></script>
+  <script src="app.js?v=20261224j"></script>
 </body>
 </html>
