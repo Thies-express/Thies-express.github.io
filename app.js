@@ -469,6 +469,7 @@
       // - en polling 10 s : uniquement les annonces CRÉÉES depuis le dernier tirage
       let adsLastTs = '';
       let adsPollCount = 0;
+      let lastAdminRenderSig = '';
       async function refreshAdsFromSupabase(full = false) {
         try {
           const useFull = full || !adsLastTs;
@@ -490,7 +491,11 @@
           }
           saveAds(ads);
           renderAds();
-          if (isAdminAuthenticated && !adminModal.classList.contains('hidden')) renderAdminDashboard();
+          if (isAdminAuthenticated && !adminModal.classList.contains('hidden')) {
+            // Ne re-rendre le panneau admin que si les données ont réellement changé
+            const sig = ads.length + '|' + (ads[0] ? ads[0].timestamp : 0) + '|' + traffic.visits + '|' + traffic.adClicks + '|' + traffic.searches;
+            if (sig !== lastAdminRenderSig) { lastAdminRenderSig = sig; renderAdminDashboard(); }
+          }
         } catch (err) {
           console.error('Supabase indisponible, affichage du cache local:', err);
         }
