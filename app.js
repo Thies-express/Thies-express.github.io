@@ -699,9 +699,9 @@
 
       function renderProfilePage() {
         const list = document.getElementById('profileAdsList');
-        const summary = document.getElementById('profileSummary');
+        const heroEl = document.getElementById('profileHero');
         const countEl = document.getElementById('profileAdsCount');
-        if (!list || !summary) return;
+        if (!list) return;
         if (!currentAccount) {
           closeProfilePage();
           return;
@@ -709,24 +709,28 @@
         const mine = ads.filter(isAdOwner);
         const sold = mine.filter((a) => a.status === 'vendu').length;
         const available = mine.length - sold;
-        summary.innerHTML = [
-          { label: 'Annonces publiées', value: mine.length, cls: 'from-sky-50 to-white border-sky-200 text-sky-800' },
-          { label: 'En vente', value: available, cls: 'from-pine-50 to-white border-pine-200 text-pine-800' },
-          { label: 'Vendues', value: sold, cls: 'from-red-50 to-white border-red-200 text-red-700' },
-          { label: 'Mon téléphone', value: currentAccount.phone || currentAccount.name || '—', cls: 'from-violet-50 to-white border-violet-200 text-violet-800' }
-        ]
-          .map(
-            (card) => `
-            <div class="p-4 rounded-2xl bg-gradient-to-br border shadow-2xs ${card.cls}">
-              <div class="text-xs font-semibold">${card.label}</div>
-              <div class="text-2xl font-extrabold mt-1 truncate">${escapeHTML(String(card.value))}</div>
-            </div>
-          `
-          )
-          .join('');
+        if (heroEl) {
+          const initial = String(currentAccount.name || currentAccount.phone || '?').trim().charAt(0).toUpperCase();
+          heroEl.innerHTML = `
+            <div class="prf-hero">
+              <div class="prf-hero-top">
+                <div class="prf-avatar">${escapeHTML(initial)}</div>
+                <div class="min-w-0">
+                  <div class="prf-name">${escapeHTML(currentAccount.name || 'Vendeur')}</div>
+                  <div class="prf-sub">📞 ${escapeHTML(currentAccount.phone || '—')} • Thiès</div>
+                  <div class="prf-badges"><span class="prf-pill">⭐ Vendeur vérifié</span><span class="prf-pill">🟢 Actif récemment</span></div>
+                </div>
+              </div>
+              <div class="prf-stats">
+                <div class="prf-stat"><b>${mine.length}</b><span>Publiées</span></div>
+                <div class="prf-stat"><b>${available}</b><span>En vente</span></div>
+                <div class="prf-stat"><b>${sold}</b><span>Vendues</span></div>
+              </div>
+            </div>`;
+        }
         if (countEl) countEl.textContent = mine.length + ' annonce(s)';
         if (!mine.length) {
-          list.innerHTML = '<div class="p-4 text-stone-500">Vous n\'avez pas encore publié d\'annonce. Cliquez sur « Déposer une annonce ».</div>';
+          list.innerHTML = '<div style="grid-column:1/-1" class="p-4 text-stone-500">Vous n\'avez pas encore publié d\'annonce. Cliquez sur « Déposer une annonce ».</div>';
           return;
         }
         list.innerHTML = mine
@@ -735,20 +739,27 @@
           .map((ad) => {
             const vendu = ad.status === 'vendu';
             return `
-              <div class="px-4 py-3 flex items-center justify-between gap-3">
-                <div class="min-w-0">
-                  <div class="font-bold text-stone-900 truncate">${escapeHTML(ad.title)} ${vendu ? '<span class="px-1.5 py-0.5 rounded-md bg-red-50 text-red-700 font-bold">VENDU</span>' : ''}</div>
-                  <div class="text-stone-500 truncate">${escapeHTML(ad.category)} • ${adPriceLabel(ad)} • ${escapeHTML(ad.district || 'quartier non précisé')}</div>
+              <div class="prf-ad-card">
+                <div class="prf-ad-photo">
+                  <img data-lazy-ad="${escapeHTML(ad.id)}" alt="${escapeHTML(ad.title)}" loading="lazy">
+                  ${vendu ? '<span class="prf-sold-tag">VENDU</span>' : ''}
+                  <span class="prf-photo-count" data-photo-count-for="${escapeHTML(ad.id)}" style="display:none"></span>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <button type="button" data-profile-view="${escapeHTML(ad.id)}" class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 font-semibold cursor-pointer">👁️ Voir</button>
-                  <button type="button" data-profile-sold="${escapeHTML(ad.id)}" class="px-2.5 py-1.5 rounded-lg ${vendu ? 'bg-stone-100 hover:bg-stone-200 text-stone-700' : 'bg-pine-50 hover:bg-pine-100 text-pine-700'} font-semibold cursor-pointer">${vendu ? '↩️ En vente' : '✅ Vendu'}</button>
-                  <button type="button" data-profile-delete="${escapeHTML(ad.id)}" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-semibold cursor-pointer">🗑️ Supprimer</button>
+                <div class="prf-ad-body">
+                  <div class="prf-ad-title">${escapeHTML(ad.title)}</div>
+                  <div class="prf-ad-meta">${escapeHTML(ad.category)} • ${escapeHTML(ad.district || 'quartier non précisé')}</div>
+                  <div class="prf-ad-price">${adPriceLabel(ad)}</div>
+                  <div class="prf-ad-actions">
+                    <button type="button" data-profile-view="${escapeHTML(ad.id)}" class="prf-act prf-act-view">👁️ Voir</button>
+                    <button type="button" data-profile-sold="${escapeHTML(ad.id)}" class="prf-act ${vendu ? 'prf-act-del' : 'prf-act-sold'}">${vendu ? '↩️ En vente' : '✅ Vendu'}</button>
+                    <button type="button" data-profile-delete="${escapeHTML(ad.id)}" class="prf-act prf-act-del">🗑️</button>
+                  </div>
                 </div>
               </div>
             `;
           })
           .join('');
+        observeProfileLazyImages(list);
         list.querySelectorAll('[data-profile-view]').forEach((btn) => {
           btn.addEventListener('click', () => openDetailModal(btn.getAttribute('data-profile-view')));
         });
@@ -798,32 +809,42 @@
             container.innerHTML = '<p class="text-stone-400">Aucun message reçu pour le moment. Les clients qui s\'intéressent à vos annonces apparaîtront ici.</p>';
             return;
           }
-          container.innerHTML = threads.map((thread, ti) => `
-            <div class="border border-stone-200 rounded-2xl overflow-hidden">
-              <div class="px-3.5 py-2.5 bg-stone-50 border-b border-stone-200 flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="font-bold text-stone-900 truncate">${escapeHTML(thread.otherName || 'Client')} · ${escapeHTML(thread.other)}</div>
-                  <div class="text-xs text-stone-500 truncate">Annonce : ${escapeHTML(thread.ad_title || '')}</div>
+          container.innerHTML = threads.map((thread, ti) => {
+            const last = thread.messages[thread.messages.length - 1];
+            const initial = String(thread.otherName || thread.other || '?').trim().charAt(0).toUpperCase();
+            const lastTime = last && last.created_at ? new Date(last.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+            return `
+            <div class="prf-thread">
+              <div class="prf-thread-head">
+                <div class="prf-thread-avatar">${escapeHTML(initial)}</div>
+                <div class="prf-thread-info">
+                  <div class="prf-thread-name">${escapeHTML(thread.otherName || 'Client')} · ${escapeHTML(thread.other)}</div>
+                  <div class="prf-thread-last">${escapeHTML(String(last && last.body || '').slice(0, 80))}</div>
                 </div>
-                <a href="https://wa.me/221${escapeHTML(thread.other)}" target="_blank" rel="noopener noreferrer" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-pine-700 hover:bg-pine-800 text-white text-[11px] font-bold">WhatsApp</a>
+                <div style="text-align:right">
+                  <div class="prf-thread-time">${lastTime}</div>
+                  <a href="https://wa.me/221${escapeHTML(thread.other)}" target="_blank" rel="noopener noreferrer" class="prf-wa-btn">WhatsApp</a>
+                </div>
               </div>
-              <div class="p-3.5 space-y-2">
-                ${thread.messages.map((msg) => {
-                  const mine = String(msg.from_phone) === me;
-                  return `
-                    <div class="flex ${mine ? 'justify-end' : 'justify-start'}">
-                      <div class="max-w-[85%] px-3 py-2 rounded-2xl text-sm leading-snug ${mine ? 'bg-terracotta-600 text-white rounded-br-md' : 'bg-stone-100 text-stone-800 rounded-bl-md'}">
-                        <span class="whitespace-pre-line">${escapeHTML(msg.body)}</span>
-                        <span class="block text-[10px] mt-1 ${mine ? 'text-orange-100' : 'text-stone-400'}">${msg.created_at ? new Date(msg.created_at).toLocaleString('fr-FR') : ''}${mine ? ' · Vous' : ''}</span>
-                      </div>
-                    </div>`;
+              <div class="prf-chat">
+                ${thread.messages.map((msg, mi) => {
+                  const mineMsg = String(msg.from_phone) === me;
+                  const dayLabel = msg.created_at ? prfDayLabel(msg.created_at) : '';
+                  const prevDay = mi > 0 && thread.messages[mi - 1].created_at ? prfDayLabel(thread.messages[mi - 1].created_at) : null;
+                  const timeLabel = msg.created_at ? new Date(msg.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+                  return `${dayLabel && dayLabel !== prevDay ? `<div class="prf-day-sep">${escapeHTML(dayLabel)}</div>` : ''}
+                  <div class="prf-bubble ${mineMsg ? 'prf-out-b' : 'prf-in-b'}">
+                    <span class="whitespace-pre-line">${escapeHTML(msg.body)}</span>
+                    <span class="t">${timeLabel}${mineMsg ? ' · ✓✓' : ''}</span>
+                  </div>`;
                 }).join('')}
               </div>
-              <form class="px-3.5 pb-3.5 flex gap-2" data-reply-form="${ti}">
-                <input type="text" data-reply-input maxlength="2000" placeholder="Écrire une réponse à ${escapeHTML(thread.otherName || 'le client')}…" class="flex-1 px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-terracotta-500" />
-                <button type="submit" class="shrink-0 px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold cursor-pointer">Envoyer</button>
+              <form class="prf-reply-bar" data-reply-form="${ti}">
+                <input type="text" data-reply-input class="prf-reply-input" maxlength="2000" placeholder="Écrire une réponse à ${escapeHTML(thread.otherName || 'le client')}…" />
+                <button type="submit" class="prf-send-btn">➤</button>
               </form>
-            </div>`).join('');
+            </div>`;
+          }).join('');
           container.querySelectorAll('[data-reply-form]').forEach((form) => {
             form.addEventListener('submit', async (e) => {
               e.preventDefault();
@@ -1103,7 +1124,39 @@
         fetchAdImages(id).then((list) => {
           const src = list && list[0];
           if (src) img.src = src;
+          if (list && list.length > 1) {
+            document.querySelectorAll('[data-photo-count-for="' + id + '"]').forEach((el) => {
+              el.textContent = '📷 ' + list.length;
+              el.style.display = '';
+            });
+          }
         });
+      }
+      // Observateur : photos des cartes du profil vendeur
+      let profileLazyObserver = null;
+      function observeProfileLazyImages(container) {
+        if (profileLazyObserver) profileLazyObserver.disconnect();
+        const imgs = container.querySelectorAll('img[data-lazy-ad]');
+        if (!('IntersectionObserver' in window)) {
+          imgs.forEach((img) => loadLazyAdImage(img));
+          return;
+        }
+        profileLazyObserver = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) loadLazyAdImage(entry.target);
+          });
+        }, { rootMargin: '300px 0px' });
+        imgs.forEach((img) => profileLazyObserver.observe(img));
+      }
+      // Libellé de jour pour les fils de conversation du profil
+      function prfDayLabel(dateStr) {
+        try {
+          const d = new Date(dateStr);
+          const key = d.toLocaleDateString('fr-FR');
+          if (key === new Date().toLocaleDateString('fr-FR')) return "Aujourd'hui";
+          if (key === new Date(Date.now() - 86400000).toLocaleDateString('fr-FR')) return 'Hier';
+          return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+        } catch (e) { return ''; }
       }
 
       function renderAds() {

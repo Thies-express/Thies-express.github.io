@@ -58,6 +58,55 @@
     }
     .lift-card { transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease; }
     .lift-card:hover { transform: translateY(-4px); box-shadow: 0 16px 34px -16px rgb(120 53 15 / .25); }
+    /* ===== Profil vendeur redesigné (scope #profilePage) ===== */
+    #profilePage .prf-hero { background: linear-gradient(135deg, #1c1917 0%, #44403c 60%, #9a3412 130%); color: #fff; padding: 22px 18px 18px; border-radius: 0 0 28px 28px; }
+    #profilePage .prf-hero-top { display: flex; align-items: center; gap: 14px; max-width: 56rem; margin: 0 auto; }
+    #profilePage .prf-avatar { width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, #c2410c, #ea580c); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 800; color: #fff; border: 3px solid rgba(255,255,255,.25); flex-shrink: 0; }
+    #profilePage .prf-name { font-size: 19px; font-weight: 800; }
+    #profilePage .prf-sub { font-size: 12px; color: #d6d3d1; margin-top: 2px; }
+    #profilePage .prf-badges { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+    #profilePage .prf-pill { font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); }
+    #profilePage .prf-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; max-width: 56rem; margin-left: auto; margin-right: auto; }
+    #profilePage .prf-stat { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 16px; padding: 10px 8px; text-align: center; }
+    #profilePage .prf-stat b { display: block; font-size: 20px; font-weight: 800; }
+    #profilePage .prf-stat span { font-size: 10px; color: #d6d3d1; font-weight: 600; }
+    #profilePage .prf-section { display: flex; align-items: center; justify-content: space-between; padding: 18px 16px 8px; max-width: 56rem; margin: 0 auto; width: 100%; }
+    #profilePage .prf-section h4 { font-size: 14px; font-weight: 800; color: #292524; }
+    #profilePage .prf-count { font-size: 11px; font-weight: 700; color: #78716c; background: #e7e5e4; padding: 2px 10px; border-radius: 999px; }
+    #profilePage #profileAdsList { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 16px 16px; max-width: 56rem; margin: 0 auto; width: 100%; }
+    #profilePage .prf-ad-card { background: #fff; border-radius: 18px; overflow: hidden; border: 1px solid #e7e5e4; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+    #profilePage .prf-ad-photo { position: relative; aspect-ratio: 4/3; background: #e7e5e4; }
+    #profilePage .prf-ad-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    #profilePage .prf-sold-tag { position: absolute; top: 8px; left: 8px; background: #dc2626; color: #fff; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 8px; letter-spacing: .5px; }
+    #profilePage .prf-photo-count { position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,.6); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    #profilePage .prf-ad-body { padding: 10px 12px 12px; }
+    #profilePage .prf-ad-title { font-size: 13px; font-weight: 700; color: #1c1917; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #profilePage .prf-ad-meta { font-size: 11px; color: #78716c; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #profilePage .prf-ad-price { font-size: 15px; font-weight: 800; color: #c2410c; margin-top: 4px; }
+    #profilePage .prf-ad-actions { display: flex; gap: 6px; margin-top: 8px; }
+    #profilePage .prf-act { flex: 1; font-size: 11px; font-weight: 700; padding: 6px 4px; border-radius: 10px; border: none; cursor: pointer; }
+    #profilePage .prf-act-view { background: #e0f2fe; color: #075985; }
+    #profilePage .prf-act-sold { background: #ecfdf5; color: #047857; }
+    #profilePage .prf-act-del { background: #fef2f2; color: #b91c1c; }
+    #profilePage .prf-thread { background: #fff; border-radius: 20px; border: 1px solid #e7e5e4; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.05); }
+    #profilePage .prf-thread-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: #fafaf9; border-bottom: 1px solid #f0efed; }
+    #profilePage .prf-thread-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #0f766e, #14b8a6); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; flex-shrink: 0; }
+    #profilePage .prf-thread-info { flex: 1; min-width: 0; }
+    #profilePage .prf-thread-name { font-size: 13px; font-weight: 800; color: #1c1917; }
+    #profilePage .prf-thread-last { font-size: 11px; color: #78716c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #profilePage .prf-thread-time { font-size: 10px; color: #a8a29e; font-weight: 600; flex-shrink: 0; }
+    #profilePage .prf-wa-btn { background: #16a34a; color: #fff; font-size: 10px; font-weight: 800; padding: 5px 10px; border-radius: 999px; flex-shrink: 0; text-decoration: none; display: inline-block; }
+    #profilePage .prf-chat { padding: 14px 12px; display: flex; flex-direction: column; gap: 8px; background: #f6f4f1; }
+    #profilePage .prf-day-sep { align-self: center; font-size: 10px; font-weight: 700; color: #78716c; background: #e7e5e4; padding: 3px 12px; border-radius: 999px; margin: 4px 0; }
+    #profilePage .prf-bubble { max-width: 80%; padding: 8px 12px; font-size: 13px; line-height: 1.4; box-shadow: 0 1px 1px rgba(0,0,0,.06); }
+    #profilePage .prf-bubble .t { display: block; font-size: 9px; margin-top: 3px; text-align: right; }
+    #profilePage .prf-in-b { align-self: flex-start; background: #fff; border: 1px solid #eceae7; border-radius: 4px 16px 16px 16px; color: #292524; }
+    #profilePage .prf-in-b .t { color: #a8a29e; }
+    #profilePage .prf-out-b { align-self: flex-end; background: #c2410c; color: #fff; border-radius: 16px 4px 16px 16px; }
+    #profilePage .prf-out-b .t { color: #ffedd5; }
+    #profilePage .prf-reply-bar { display: flex; gap: 8px; padding: 10px 12px; background: #fff; border-top: 1px solid #f0efed; align-items: center; }
+    #profilePage .prf-reply-input { flex: 1; border: 1px solid #e7e5e4; background: #f5f5f4; border-radius: 999px; padding: 9px 16px; font-size: 13px; outline: none; }
+    #profilePage .prf-send-btn { width: 38px; height: 38px; border-radius: 50%; background: #c2410c; color: #fff; border: none; font-size: 16px; cursor: pointer; flex-shrink: 0; }
   </style>
 </head>
 <body class="bg-stone-50 text-stone-900 font-sans antialiased selection:bg-terracotta-200 selection:text-terracotta-900 min-h-screen flex flex-col">
@@ -764,31 +813,25 @@
       <div class="sticky top-0 z-10 px-5 py-4 bg-stone-900 text-white flex items-center justify-between gap-3">
         <div>
           <h3 class="text-base sm:text-lg font-bold">Mon profil vendeur — Thies-Express</h3>
-          <p class="text-xs text-stone-300">Visibilité de vos annonces publiées • build v2.9</p>
+          <p class="text-xs text-stone-300">Visibilité de vos annonces publiées • build v3.0</p>
         </div>
         <button type="button" id="closeProfileBtn" class="px-3 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800 font-semibold cursor-pointer">← Retour au site</button>
       </div>
-      <div class="max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
-        <div id="profileSummary" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div id="profileHero"><!-- Injecté dynamiquement --></div>
+      <div class="max-w-5xl w-full mx-auto pt-2 pb-8">
+        <div class="prf-section">
+          <h4>📦 Mes annonces</h4>
+          <span id="profileAdsCount" class="prf-count"></span>
+        </div>
+        <div id="profileAdsList">
           <!-- Injecté dynamiquement -->
         </div>
-        <div class="rounded-2xl border border-stone-200 bg-white overflow-hidden">
-          <div class="px-4 py-3 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
-            <h4 class="text-sm font-bold text-stone-900">Mes annonces</h4>
-            <span id="profileAdsCount" class="text-[11px] font-semibold text-stone-500"></span>
-          </div>
-          <div id="profileAdsList" class="divide-y divide-stone-100 text-xs">
-            <!-- Injecté dynamiquement -->
-          </div>
+        <div class="prf-section">
+          <h4>💬 Messages des clients</h4>
+          <button type="button" id="refreshProfileMessagesBtn" class="px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold cursor-pointer">🔄 Actualiser</button>
         </div>
-        <div class="rounded-2xl border border-stone-200 bg-white overflow-hidden">
-          <div class="px-4 py-3 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
-            <h4 class="text-sm font-bold text-stone-900">💬 Messages reçus</h4>
-            <button type="button" id="refreshProfileMessagesBtn" class="px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold cursor-pointer">🔄 Actualiser</button>
-          </div>
-          <div id="profileMessagesList" class="p-4 space-y-5 text-sm">
-            <p class="text-stone-400">Chargement des messages…</p>
-          </div>
+        <div id="profileMessagesList" class="px-4 space-y-4 text-sm">
+          <p class="text-stone-400">Chargement des messages…</p>
         </div>
       </div>
     </div>
@@ -807,7 +850,7 @@
       <div class="px-5 py-4 bg-stone-900 text-white flex items-center justify-between gap-3">
         <div>
           <h3 class="text-base sm:text-lg font-bold">Espace Administrateur — Thies-Express</h3>
-          <p class="text-xs text-stone-300">Accès réservé avec vos identifiants • Suivi du trafic • build v2.9</p>
+          <p class="text-xs text-stone-300">Accès réservé avec vos identifiants • Suivi du trafic • build v3.0</p>
         </div>
         <button type="button" id="closeAdminModalBtn" class="px-3 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800 font-semibold cursor-pointer" aria-label="Fermer">
           ← Retour au site
