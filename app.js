@@ -1011,7 +1011,6 @@
         document.getElementById('adCategory').value = ad.category || '';
         document.getElementById('adPrice').value = isNoPriceCategory(ad.category) ? '' : ad.price;
         document.getElementById('adCondition').value = ad.condition || '';
-        document.getElementById('adBadge').value = ad.badge || '';
         document.getElementById('adPaymentMethod').value = ad.paymentMethod || 'Espèces direct';
         document.getElementById('adSeller').value = ad.seller;
         document.getElementById('adPhone').value = ad.phone;
@@ -1915,7 +1914,7 @@
         const noPriceCategory = isNoPriceCategory(category);
         const price = noPriceCategory ? 0 : parseFloat(document.getElementById('adPrice').value);
         const condition = document.getElementById('adCondition').value;
-        const badge = document.getElementById('adBadge').value;
+        const badge = ''; // champ badge retiré du formulaire
         const paymentMethod = document.getElementById('adPaymentMethod').value;
         const seller = document.getElementById('adSeller').value.trim();
         const phone = document.getElementById('adPhone').value.trim();
