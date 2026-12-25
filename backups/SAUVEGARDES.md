@@ -25,3 +25,10 @@ Dire à l'assistant : *« Restaure la dernière version »* — il restaurera ce
 - Flèches ‹ › + compteur « 1/5 » + points + swipe tactile sur la photo principale
 - Vignettes synchronisées avec centrage auto
 - Démo validée via Playwright (aperçu preview/galerie-demo.html)
+
+## 25/12/2026 soir — Profil vendeur redesigné (build v3.0)
+- Commits 076e137 + 4b7a178 (push org/Thies-express)
+- Hero dégradé avec avatar, badges et 3 compteurs (Publiées/En vente/Vendues)
+- Cartes annonces en grille 2 colonnes avec photo (lazy), tag VENDU, compteur photos
+- Messagerie style WhatsApp : bulles reçues/envoyées, ✓✓, séparateurs de jour, bouton WhatsApp
+- Cache-buster app.js v=20261225f
