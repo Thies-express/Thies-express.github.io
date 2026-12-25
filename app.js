@@ -414,6 +414,7 @@
             ? 'select=*&order=created_at.desc'
             : `select=*&order=created_at.asc&created_at=gt.${encodeURIComponent(adsLastTs)}`;
           const rows = await sbSelectWithRetry('ads', query);
+          if (useFull) lastFullRefresh = Date.now();
           adsLastTs = new Date().toISOString();
           const deleted = getDeletedAdIds();
           const fresh = rows.filter((row) => !deleted.includes(row.id)).map(adFromDb);
@@ -834,12 +835,17 @@
       const ADS_POLL_MS = 10000;
       let adsPollTimer = setInterval(() => {
         if (document.hidden) return;
-        // Tous les 60 s, un rechargement complet attrape aussi les suppressions/modifs
+        // Toutes les 5 min, un rechargement complet attrape aussi suppressions/modifs
         adsPollCount++;
-        refreshAdsFromSupabase(adsPollCount % 6 === 0);
+        refreshAdsFromSupabase(adsPollCount % 30 === 0);
       }, ADS_POLL_MS);
+      let lastFullRefresh = 0;
       document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) refreshAdsFromSupabase(true);
+        if (document.hidden) return;
+        // Rechargement complet seulement si la dernière sync complète date de + de 2 min
+        const now = Date.now();
+        if (now - lastFullRefresh > 120000) { lastFullRefresh = now; refreshAdsFromSupabase(true); }
+        else refreshAdsFromSupabase(false);
       });
       // Ouverture du profil = messages lus.
       const _openProfilePage = openProfilePage;
@@ -2404,6 +2410,14 @@
       }
 
       async function loadAdViewCounts() {
+        // Mise en cache 10 min : évite de re-télécharger 5000 lignes à chaque visite
+        try {
+          const cached = JSON.parse(sessionStorage.getItem('thies_view_counts') || 'null');
+          if (cached && Date.now() - cached.ts < 600000) {
+            window.__adViewCounts = cached.counts;
+            return;
+          }
+        } catch (e) { /* ignore */ }
         try {
           const rows = await sbSelect('ad_views', 'select=ad_id&limit=5000');
           const counts = {};
@@ -2411,6 +2425,7 @@
             counts[row.ad_id] = (counts[row.ad_id] || 0) + 1;
           });
           window.__adViewCounts = counts;
+          try { sessionStorage.setItem('thies_view_counts', JSON.stringify({ ts: Date.now(), counts })); } catch (e) { /* ignore */ }
         } catch (err) {
           console.error('Compteurs de vues indisponibles:', err);
         }
