@@ -1245,6 +1245,7 @@
 
         detailModalContent.innerHTML = `
           <div class="relative w-full bg-stone-100" id="detailPhotoWrap">
+            <div class="relative" id="detailPhotoStage">
             <img
               id="detailMainPhoto"
               src="${escapeHTML(adImages[0] || 'https://placehold.co/800x450/ffedd5/9a3412?text=Thies-Express')}"
@@ -1252,6 +1253,15 @@
               data-fallback="https://placehold.co/800x450/ffedd5/9a3412?text=Thies-Express"
               class="block w-full h-auto max-h-[60vh] object-contain cursor-zoom-in"
             />
+            ${
+              adImages.length > 1
+                ? `<button type="button" id="detailPhotoPrev" class="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-stone-900/60 hover:bg-stone-900 text-white text-2xl leading-none font-bold flex items-center justify-center cursor-pointer select-none" aria-label="Photo précédente">‹</button>
+                   <button type="button" id="detailPhotoNext" class="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-stone-900/60 hover:bg-stone-900 text-white text-2xl leading-none font-bold flex items-center justify-center cursor-pointer select-none" aria-label="Photo suivante">›</button>
+                   <div id="detailPhotoCounter" class="absolute bottom-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-stone-900/70 text-white text-xs font-semibold pointer-events-none">1 / ${adImages.length}</div>
+                   <div id="detailPhotoDots" class="absolute bottom-3 right-2 flex gap-1.5 pointer-events-none">${adImages.map((_, i) => `<span class="w-2 h-2 rounded-full ${i === 0 ? 'bg-white' : 'bg-white/40'}"></span>`).join('')}</div>`
+                : ''
+            }
+            </div>
             <button
               type="button"
               id="detailFullscreenBtn"
@@ -1452,18 +1462,65 @@
           });
         }
 
+        // Navigation entre les photos de l'annonce (flèches, compteur, points, swipe)
+        const detailPhotoState = { index: 0 };
+        function setDetailPhoto(index) {
+          const total = adImages.length;
+          if (!total) return;
+          detailPhotoState.index = ((index % total) + total) % total;
+          const mainPhoto = document.getElementById('detailMainPhoto');
+          if (mainPhoto && adImages[detailPhotoState.index]) mainPhoto.src = adImages[detailPhotoState.index];
+          const counterEl = document.getElementById('detailPhotoCounter');
+          if (counterEl) counterEl.textContent = (detailPhotoState.index + 1) + ' / ' + total;
+          const thumbsEl = document.getElementById('detailThumbs');
+          if (thumbsEl) {
+            thumbsEl.querySelectorAll('[data-thumb-index]').forEach((b) => {
+              const active = Number(b.getAttribute('data-thumb-index')) === detailPhotoState.index;
+              b.classList.toggle('border-terracotta-600', active);
+              b.classList.toggle('border-white/70', !active);
+            });
+            const activeThumb = thumbsEl.querySelector('[data-thumb-index="' + detailPhotoState.index + '"]');
+            if (activeThumb && activeThumb.scrollIntoView) {
+              activeThumb.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            }
+          }
+          const dotsEl = document.getElementById('detailPhotoDots');
+          if (dotsEl) {
+            Array.from(dotsEl.children).forEach((d, i) => {
+              d.className = 'w-2 h-2 rounded-full ' + (i === detailPhotoState.index ? 'bg-white' : 'bg-white/40');
+            });
+          }
+        }
+
         const detailThumbs = document.getElementById('detailThumbs');
         if (detailThumbs) {
           detailThumbs.querySelectorAll('[data-thumb-index]').forEach((thumbBtn) => {
             thumbBtn.addEventListener('click', () => {
-              const index = Number(thumbBtn.getAttribute('data-thumb-index'));
-              const mainPhoto = document.getElementById('detailMainPhoto');
-              if (mainPhoto && adImages[index]) mainPhoto.src = adImages[index];
-              detailThumbs.querySelectorAll('[data-thumb-index]').forEach((b) => {
-                b.classList.toggle('border-terracotta-600', b === thumbBtn);
-                b.classList.toggle('border-white/70', b !== thumbBtn);
-              });
+              setDetailPhoto(Number(thumbBtn.getAttribute('data-thumb-index')));
             });
+          });
+        }
+
+        const prevPhotoBtn = document.getElementById('detailPhotoPrev');
+        const nextPhotoBtn = document.getElementById('detailPhotoNext');
+        if (prevPhotoBtn) prevPhotoBtn.addEventListener('click', (e) => { e.stopPropagation(); setDetailPhoto(detailPhotoState.index - 1); });
+        if (nextPhotoBtn) nextPhotoBtn.addEventListener('click', (e) => { e.stopPropagation(); setDetailPhoto(detailPhotoState.index + 1); });
+
+        // Balayage tactile (swipe) sur la grande photo
+        const photoStageEl = document.getElementById('detailPhotoStage');
+        if (photoStageEl && adImages.length > 1) {
+          let touchStartX = 0, touchSwiping = false;
+          photoStageEl.addEventListener('touchstart', (e) => {
+            touchStartX = e.touches[0].clientX;
+            touchSwiping = false;
+          }, { passive: true });
+          photoStageEl.addEventListener('touchmove', (e) => {
+            if (Math.abs(e.touches[0].clientX - touchStartX) > 10) touchSwiping = true;
+          }, { passive: true });
+          photoStageEl.addEventListener('touchend', (e) => {
+            if (!touchSwiping) return;
+            const dx = e.changedTouches[0].clientX - touchStartX;
+            if (Math.abs(dx) > 50) setDetailPhoto(detailPhotoState.index + (dx < 0 ? 1 : -1));
           });
         }
 
