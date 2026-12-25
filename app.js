@@ -41,6 +41,42 @@
       const SB_KEY = 'sb_publishable_jBmaDnAuQXTvDPK75nk0Sg_vIw3FSQx';
       const AUTH_SESSION_KEY = 'thies_express_auth_session';
 
+      // ===== Photos via Cloudflare Worker + R2 (réduit l'egress Supabase) =====
+      const PHOTO_WORKER_URL = 'https://thies-photos.gocheikh1.workers.dev';
+      const PHOTO_SECRET = '61b2a62270e29af05d04e65713e17e53';
+      const PHOTO_PUBLIC_BASE = 'https://pub-528bc54840df41e58030365f74bbb884.r2.dev';
+
+      async function uploadPhotoToR2(dataUrl, key) {
+        const blob = await (await fetch(dataUrl)).blob();
+        const res = await fetch(PHOTO_WORKER_URL + '/photos/' + encodeURIComponent(key), {
+          method: 'POST',
+          headers: { 'X-Upload-Secret': PHOTO_SECRET, 'Content-Type': 'image/jpeg' },
+          body: blob
+        });
+        if (!res.ok) throw new Error('Upload photo échoué (' + res.status + ')');
+        return PHOTO_PUBLIC_BASE + '/' + encodeURIComponent(key);
+      }
+
+      async function photosToR2(list) {
+        const stamp = Date.now();
+        const out = [];
+        for (let i = 0; i < list.length; i++) {
+          const photo = list[i];
+          if (typeof photo === 'string' && photo.startsWith('data:')) {
+            try {
+              out.push(await uploadPhotoToR2(photo, 'p-' + stamp + '-' + i + '.jpg'));
+              continue;
+            } catch (err) {
+              console.error('Upload R2 impossible, repli base64 pour la photo', i, err);
+              out.push(photo);
+            }
+          } else {
+            out.push(photo);
+          }
+        }
+        return out;
+      }
+
       // ===== Supabase Auth (e-mail/mot de passe) — nouveaux comptes =====
       function loadAuthSession() {
         try { return JSON.parse(localStorage.getItem(AUTH_SESSION_KEY) || 'null'); } catch (e) { return null; }
@@ -1837,7 +1873,14 @@
           return;
         }
 
-        const imageList = pendingPhotos.slice(0, 5);
+        let imageList = pendingPhotos.slice(0, 5);
+        if (imageList.length) {
+          try {
+            imageList = await photosToR2(imageList);
+          } catch (err) {
+            console.error('Transfert photos R2 impossible, repli base64:', err);
+          }
+        }
 
         // Mode modification d'une annonce existante
         if (editingAdId) {
