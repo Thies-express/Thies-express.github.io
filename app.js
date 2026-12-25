@@ -402,11 +402,29 @@
         };
       }
 
-      async function refreshAdsFromSupabase() {
+      // Rafraîchissement ÉCONOME en données (egress) :
+      // - au chargement / retour d'onglet : chargement complet (full=true)
+      // - en polling 10 s : uniquement les annonces CRÉÉES depuis le dernier tirage
+      let adsLastTs = '';
+      let adsPollCount = 0;
+      async function refreshAdsFromSupabase(full = false) {
         try {
-          const rows = await sbSelectWithRetry('ads', 'select=*&order=created_at.desc');
+          const useFull = full || !adsLastTs;
+          const query = useFull
+            ? 'select=*&order=created_at.desc'
+            : `select=*&order=created_at.asc&created_at=gt.${encodeURIComponent(adsLastTs)}`;
+          const rows = await sbSelectWithRetry('ads', query);
+          adsLastTs = new Date().toISOString();
           const deleted = getDeletedAdIds();
-          ads = rows.filter((row) => !deleted.includes(row.id)).map(adFromDb);
+          const fresh = rows.filter((row) => !deleted.includes(row.id)).map(adFromDb);
+          if (useFull) {
+            ads = fresh;
+          } else if (fresh.length) {
+            // Fusion : les nouvelles annonces en tête, les existantes mises à jour
+            const byId = new Map(ads.map((a) => [a.id, a]));
+            fresh.forEach((a) => byId.set(a.id, a));
+            ads = Array.from(byId.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+          }
           saveAds(ads);
           renderAds();
           if (isAdminAuthenticated && !adminModal.classList.contains('hidden')) renderAdminDashboard();
@@ -816,10 +834,12 @@
       const ADS_POLL_MS = 10000;
       let adsPollTimer = setInterval(() => {
         if (document.hidden) return;
-        refreshAdsFromSupabase();
+        // Tous les 60 s, un rechargement complet attrape aussi les suppressions/modifs
+        adsPollCount++;
+        refreshAdsFromSupabase(adsPollCount % 6 === 0);
       }, ADS_POLL_MS);
       document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) refreshAdsFromSupabase();
+        if (!document.hidden) refreshAdsFromSupabase(true);
       });
       // Ouverture du profil = messages lus.
       const _openProfilePage = openProfilePage;
@@ -1616,6 +1636,106 @@
       document.getElementById('logoutAccountBtn').addEventListener('click', logoutAccount);
       document.getElementById('headerLogoutBtn').addEventListener('click', logoutAccount);
 
+      // === Mot de passe oublié (par e-mail, via Supabase Auth) ===
+      async function forgotPasswordFlow() {
+        const email = window.prompt("E-mail du compte (celui utilisé à l'inscription) :", '');
+        if (email === null) return;
+        const mail = email.trim().toLowerCase();
+        if (!mail || !mail.includes('@')) { showToast('Adresse e-mail invalide.'); return; }
+        try {
+          await authRequest('recover', { email: mail });
+          showToast("Si un compte existe pour cet e-mail, un lien de réinitialisation vient d'être envoyé ✅ (pensez à vérifier les indésirables)");
+        } catch (err) {
+          showToast('Réinitialisation impossible : ' + (err && err.message ? err.message : 'erreur'));
+        }
+      }
+
+      // Applique un nouveau mot de passe à partir d'un jeton de récupération
+      async function applyRecoveryToken(token) {
+        const np1 = window.prompt('Réinitialisation : nouveau mot de passe (6 caractères minimum) :');
+        if (np1 === null) return;
+        if (np1.length < 6) { showToast('Mot de passe trop court : 6 caractères minimum.'); return; }
+        const np2 = window.prompt('Confirmez le nouveau mot de passe :');
+        if (np1 !== np2) { showToast('Les deux mots de passe ne correspondent pas.'); return; }
+        try {
+          const res = await fetch(`${SB_URL}/auth/v1/user`, {
+            method: 'PUT',
+            headers: { apikey: SB_KEY, 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ password: np1 })
+          });
+          if (!res.ok) throw new Error('Lien expiré ou invalide');
+          showToast('Mot de passe modifié ✅ Vous pouvez vous connecter.');
+          // Ouvre une session connectée si l'e-mail du compte est connu
+          try {
+            const ures = await fetch(`${SB_URL}/auth/v1/user`, {
+              headers: { apikey: SB_KEY, Authorization: `Bearer ${token}` }
+            });
+            const user = await ures.json();
+            if (user && user.email) {
+              const data = await authRequest('token?grant_type=password', { email: user.email, password: np1 });
+              saveAuthSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: data.user });
+              updateAccountUI();
+            }
+          } catch (e) { /* non bloquant */ }
+        } catch (err) {
+          showToast('Réinitialisation impossible : ' + (err && err.message ? err.message : 'erreur') + ' — réessayez depuis « Mot de passe oublié ».');
+        }
+      }
+
+      // Détecte le lien de récupération reçu par e-mail (flux hash #access_token ou flux PKCE ?code=)
+      async function handleRecoveryLink() {
+        try {
+          const hash = window.location.hash || '';
+          const params = new URLSearchParams(hash.replace(/^#\/?/, ''));
+          let token = params.get('access_token');
+          if (hash.includes('type=recovery') && token) {
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+            await applyRecoveryToken(token);
+            return;
+          }
+          const code = new URLSearchParams(window.location.search).get('code');
+          if (code) {
+            history.replaceState(null, '', window.location.pathname);
+            const data = await authRequest('token?grant_type=pkce', { auth: code });
+            if (data && data.access_token) {
+              await applyRecoveryToken(data.access_token);
+            }
+          }
+        } catch (err) { console.error('Lien de récupération:', err); }
+      }
+
+      async function changePasswordFlow() {
+        if (!currentAccount || !currentAccount.phone) { showToast("Connectez-vous d'abord."); return; }
+        const current = window.prompt('Mot de passe actuel :');
+        if (current === null) return;
+        const curHash = await hashSecret(current);
+        let ok = false;
+        try {
+          ok = Boolean(await sbRpc('admin_login', { p_admin_key: normalizePhoneKey(currentAccount.phone), p_password_hash: curHash }));
+        } catch (err) { ok = false; }
+        if (!ok) { showToast('Mot de passe actuel incorrect.'); return; }
+        const np1 = window.prompt('Nouveau mot de passe (6 caractères minimum) :');
+        if (np1 === null) return;
+        if (np1.length < 6) { showToast('Mot de passe trop court : 6 caractères minimum.'); return; }
+        const np2 = window.prompt('Confirmez le nouveau mot de passe :');
+        if (np1 !== np2) { showToast('Les deux mots de passe ne correspondent pas.'); return; }
+        try {
+          const done = await sbRpc('change_password_vendeur', { p_phone_key: normalizePhoneKey(currentAccount.phone), p_current_hash: curHash, p_new_hash: await hashSecret(np1) });
+          if (done === true) {
+            showToast('Mot de passe modifié ✅');
+          } else {
+            showToast('Échec de la modification.');
+          }
+        } catch (err) {
+          showToast('Modification impossible : ' + (err && err.message ? err.message : 'erreur'));
+        }
+      }
+
+      const forgotPassLink = document.getElementById('forgotPassLink');
+      if (forgotPassLink) forgotPassLink.addEventListener('click', forgotPasswordFlow);
+      const changePassBtn = document.getElementById('changePassBtn');
+      if (changePassBtn) changePassBtn.addEventListener('click', changePasswordFlow);
+
       postAdForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!currentAccount || !currentAccount.name) {
@@ -2000,12 +2120,11 @@
             showToast('Compte administrateur créé. Notez vos identifiants précieusement.');
           }
         } catch (err) {
-          console.error('Supabase admin indisponible, repli local:', err);
-          const localCreds = loadAdminCreds();
-          if (localCreds) {
-            const storedHash = localCreds.passwordHash;
-            authenticated = adminUser === localCreds.username && (storedHash ? enteredHash === storedHash : adminPass === localCreds.password);
-          }
+          console.error('Supabase admin indisponible:', err);
+          adminFailedAttempts += 1;
+          adminLoginError.textContent = 'Connexion impossible : serveur momentanément injoignable. Réessayez dans quelques secondes.';
+          adminLoginError.classList.remove('hidden');
+          return;
         }
         if (!authenticated) {
           adminFailedAttempts += 1;
@@ -3343,6 +3462,7 @@
       initMobileReframe();
 
       // Initialisation
+      handleRecoveryLink();
       initSupportWidget();
       recordTrafficEvent('visit', 'Ouverture de la plateforme Thies-Express');
       recordVisitGlobal();
