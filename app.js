@@ -361,6 +361,32 @@
         return list[0] || ad.image || '';
       }
 
+      // ---- Chargement des photos À LA DEMANDE (optimisation egress) ----
+      // La liste des annonces ne contient plus les photos : elles ne sont
+      // téléchargées que lorsqu'une carte entre à l'écran, ou qu'on ouvre le
+      // détail / la modification. Cache en mémoire pour toute la session.
+      const AD_LIST_COLS = 'id,title,category,price,condition,badge,payment_method,seller,phone,description,created_at,status,district';
+      const adImageCache = new Map();     // id -> liste de photos résolue
+      const adImagePending = new Map();  // id -> promesse en vol
+      function fetchAdImages(id) {
+        if (adImageCache.has(id)) return Promise.resolve(adImageCache.get(id));
+        if (adImagePending.has(id)) return adImagePending.get(id);
+        const promise = (async () => {
+          try {
+            const rows = await sbSelectWithRetry('ads', `select=image&id=eq.${encodeURIComponent(id)}`);
+            const list = rows && rows[0] ? parseAdImages(rows[0].image) : [];
+            adImageCache.set(id, list);
+            return list;
+          } catch (err) {
+            return null;
+          } finally {
+            adImagePending.delete(id);
+          }
+        })();
+        adImagePending.set(id, promise);
+        return promise;
+      }
+
       function adFromDb(row) {
         const imageList = parseAdImages(row.image);
         return {
@@ -411,8 +437,8 @@
         try {
           const useFull = full || !adsLastTs;
           const query = useFull
-            ? 'select=*&order=created_at.desc'
-            : `select=*&order=created_at.asc&created_at=gt.${encodeURIComponent(adsLastTs)}`;
+            ? `select=${AD_LIST_COLS}&order=created_at.desc`
+            : `select=${AD_LIST_COLS}&order=created_at.asc&created_at=gt.${encodeURIComponent(adsLastTs)}`;
           const rows = await sbSelectWithRetry('ads', query);
           if (useFull) lastFullRefresh = Date.now();
           adsLastTs = new Date().toISOString();
@@ -924,9 +950,13 @@
       }
 
       // ===== Modification d'une annonce : pré-remplissage du formulaire complet =====
-      function openPostModalForEdit(adId) {
+      async function openPostModalForEdit(adId) {
         const ad = ads.find((item) => item.id === adId);
         if (!ad) return;
+        if (!Array.isArray(ad.images) || !ad.images.length) {
+          const list = await fetchAdImages(ad.id);
+          if (list && list.length) { ad.images = list; ad.image = list[0]; }
+        }
         if (!currentAccount || !currentAccount.name) {
           showToast('Veuillez créer ou activer votre compte vendeur avant de modifier.');
           openAccountModal();
@@ -1010,6 +1040,32 @@
         return filtered;
       }
 
+      // Observateur : ne télécharge la photo d'une carte que quand elle entre à l'écran
+      let lazyAdObserver = null;
+      function observeLazyAdImages() {
+        if (lazyAdObserver) lazyAdObserver.disconnect();
+        const imgs = adsGrid.querySelectorAll('img[data-lazy-ad]');
+        if (!('IntersectionObserver' in window)) {
+          imgs.forEach((img) => loadLazyAdImage(img));
+          return;
+        }
+        lazyAdObserver = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) loadLazyAdImage(entry.target);
+          });
+        }, { rootMargin: '300px 0px' });
+        imgs.forEach((img) => lazyAdObserver.observe(img));
+      }
+      function loadLazyAdImage(img) {
+        const id = img.getAttribute('data-lazy-ad');
+        if (!id || img.getAttribute('data-lazy-loaded')) return;
+        img.setAttribute('data-lazy-loaded', '1');
+        fetchAdImages(id).then((list) => {
+          const src = list && list[0];
+          if (src) img.src = src;
+        });
+      }
+
       function renderAds() {
         const list = getFilteredAds();
 
@@ -1047,6 +1103,7 @@
             >
               <div class="relative aspect-[16/10] bg-stone-100 overflow-hidden">
                 <img
+                  data-lazy-ad="${escapeHTML(ad.id)}"
                   src="${escapeHTML(ad.image || 'https://placehold.co/600x400/ffedd5/9a3412?text=Thies-Express')}"
                   alt="${escapeHTML(ad.title)}"
                   data-fallback="https://placehold.co/600x400/ffedd5/9a3412?text=Thies-Express"
@@ -1111,6 +1168,7 @@
             openDetailModal(card.getAttribute('data-ad-id'));
           });
         });
+        observeLazyAdImages();
 
         adsGrid.querySelectorAll('[data-admin-delete-ad]').forEach((btn) => {
           btn.addEventListener('click', (e) => {
@@ -1133,9 +1191,13 @@
         document.body.appendChild(overlay);
       }
 
-      function openDetailModal(adId, silent) {
+      async function openDetailModal(adId, silent) {
         const ad = ads.find((item) => item.id === adId);
         if (!ad) return;
+        if (!Array.isArray(ad.images) || !ad.images.length) {
+          const list = await fetchAdImages(ad.id);
+          if (list && list.length) { ad.images = list; ad.image = list[0]; }
+        }
 
         if (!silent) recordTrafficEvent('click', `Consultation annonce : "${ad.title}" (${adPriceLabel(ad)})`);
         recordAdView(ad.id);
