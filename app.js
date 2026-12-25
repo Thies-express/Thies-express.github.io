@@ -317,7 +317,7 @@
         }
       }
 
-      function readImageFileCompressed(file, maxDim = 1280, quality = 0.82) {
+      function readImageFileCompressed(file, maxDim = 1024, quality = 0.75) {
         return new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onerror = () => reject(new Error('Lecture image impossible'));
