@@ -19,3 +19,9 @@ Dire à l'assistant : *« Restaure la dernière version »* — il restaurera ce
 
 ## Historique
 - `expat-thies-v1.0-2026-12-19.zip`, `expat-thies-v1.1-compteur-2026-12-19.zip` — versions d'avant le renommage.
+
+## 25/12/2026 19h55 — Galerie photos améliorée
+- app.js commit bb14743 (push org/Thies-express)
+- Flèches ‹ › + compteur « 1/5 » + points + swipe tactile sur la photo principale
+- Vignettes synchronisées avec centrage auto
+- Démo validée via Playwright (aperçu preview/galerie-demo.html)
