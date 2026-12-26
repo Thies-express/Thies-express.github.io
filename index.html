@@ -15,6 +15,18 @@
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="icon" type="image/png" href="favicon-32.png" sizes="32x32" />
   <link rel="icon" type="image/png" href="icon-192.png" sizes="192x192" />
+  <!-- Partage WhatsApp / Facebook / réseaux sociaux (Open Graph) -->
+  <meta property="og:title" content="Thies-Express — Marketplace locale de Thiès" />
+  <meta property="og:description" content="Achetez et vendez tout à Thiès : téléphones, véhicules, immobilier, électroménager, mode et services." />
+  <meta property="og:image" content="https://thiesexpress.com/icon-512.png" />
+  <meta property="og:url" content="https://thiesexpress.com" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Thies-Express" />
+  <meta property="og:locale" content="fr_SN" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Thies-Express — Marketplace locale de Thiès" />
+  <meta name="twitter:description" content="Achetez et vendez tout à Thiès." />
+  <meta name="twitter:image" content="https://thiesexpress.com/icon-512.png" />
   <script src="tailwind-config.js"></script>
   <style>
     /* Plein écran de la photo d'annonce */
@@ -193,36 +205,33 @@
 
   <!-- Bannière de recherche et filtres (sans filtre quartier) -->
   <section id="top" class="bg-gradient-to-b from-terracotta-100/70 via-orange-50/50 to-stone-50 border-b border-stone-200/80">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-5">
-      <div class="max-w-3xl mb-5">
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-terracotta-100 text-terracotta-800 mb-2">
-          Marketplace locale de Thiès
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-3.5">
+      <div class="max-w-3xl mb-3">
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-terracotta-100 text-terracotta-800 mb-1.5">
+          📍 Marketplace locale de Thiès
         </span>
-        <h1 class="text-3xl sm:text-4xl lg:text-[2.75rem] leading-tight font-extrabold tracking-tight text-stone-900">
+        <h1 class="text-[22px] sm:text-2xl leading-snug font-extrabold tracking-tight text-stone-900">
           Trouvez ou vendez de tout à <span class="bg-gradient-to-r from-terracotta-600 to-amber-600 bg-clip-text text-transparent">Thiès</span>
         </h1>
-        <p class="text-sm sm:text-base text-stone-600 mt-1.5">
-          Téléphones, véhicules, immobilier, électroménager, mode, agroalimentaire, BTP et services — publiez avec votre compte vendeur et choisissez votre mode de paiement.
-        </p>
       </div>
 
       <!-- Bandeau d'installation de l'application mobile -->
-      <div id="installAppBanner" class="hidden mb-4">
-        <div class="flex items-center gap-3 p-3 sm:p-3.5 rounded-2xl bg-gradient-to-r from-stone-900 to-terracotta-900 text-white shadow-lg">
-          <span class="text-xl shrink-0">📲</span>
-          <p id="installAppText" class="flex-1 text-xs sm:text-sm font-medium min-w-0">
-            Installez <strong>Thies-Express</strong> sur votre téléphone : accès rapide depuis l'écran d'accueil.
+      <div id="installAppBanner" class="hidden mb-3">
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-stone-100 border border-stone-200 text-[11px] text-stone-600">
+          <span class="shrink-0">📲</span>
+          <p id="installAppText" class="flex-1 min-w-0 truncate">
+            Installez <strong>Thies-Express</strong> sur votre téléphone en un clic.
           </p>
-          <button type="button" id="installAppBtn" class="shrink-0 px-3 sm:px-4 py-2 rounded-xl bg-white text-stone-900 text-xs sm:text-sm font-bold hover:bg-stone-100 cursor-pointer">
+          <button type="button" id="installAppBtn" class="shrink-0 px-2.5 py-1 rounded-lg bg-stone-900 text-white text-[10px] font-bold hover:bg-stone-700 cursor-pointer">
             Installer
           </button>
-          <button type="button" id="installAppCloseBtn" aria-label="Fermer" class="shrink-0 p-1.5 rounded-lg text-stone-300 hover:text-white hover:bg-white/10 cursor-pointer">✕</button>
+          <button type="button" id="installAppCloseBtn" aria-label="Fermer" class="shrink-0 px-1 text-stone-400 hover:text-stone-600 cursor-pointer">✕</button>
         </div>
       </div>
 
       <!-- Barre de recherche principale -->
-      <form id="searchFilterForm" class="bg-white/90 p-3 sm:p-3.5 rounded-3xl border border-stone-200/80 shadow-lg shadow-orange-100/70 backdrop-blur grid grid-cols-1 md:grid-cols-12 gap-2.5">
-        <div class="md:col-span-5 relative">
+      <form id="searchFilterForm" class="bg-white/90 p-2.5 sm:p-3 rounded-2xl border border-stone-200/80 shadow-lg shadow-orange-100/70 backdrop-blur grid grid-cols-2 gap-2">
+        <div class="col-span-2 relative">
           <label for="searchInput" class="sr-only">Rechercher un produit ou service</label>
           <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
@@ -235,7 +244,7 @@
           />
         </div>
 
-        <div class="md:col-span-3">
+        <div>
           <label for="categorySelect" class="sr-only">Catégorie</label>
           <select
             id="categorySelect"
@@ -257,7 +266,7 @@
           </select>
         </div>
 
-        <div class="md:col-span-2">
+        <div>
           <label for="maxPriceInput" class="sr-only">Budget max (FCFA)</label>
           <input
             id="maxPriceInput"
@@ -269,10 +278,10 @@
           />
         </div>
 
-        <div class="md:col-span-2 flex gap-2">
+        <div class="col-span-2 flex gap-2">
           <button
             type="submit"
-            class="flex-1 px-4 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-sm font-semibold transition-colors cursor-pointer"
+            class="flex-1 px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-sm font-semibold transition-colors cursor-pointer"
           >
             Filtrer
           </button>
@@ -280,7 +289,7 @@
             type="button"
             id="saveSearchBtn"
             title="Enregistrer cette recherche et être alerté des nouveautés"
-            class="px-3 py-2.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-600 text-sm font-medium transition-colors cursor-pointer"
+            class="px-3 py-2 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-600 text-sm font-medium transition-colors cursor-pointer"
           >
             🔔
           </button>
@@ -288,7 +297,7 @@
             type="button"
             id="clearFiltersBtn"
             title="Réinitialiser les filtres"
-            class="px-3 py-2.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-600 text-sm font-medium transition-colors cursor-pointer"
+            class="px-3 py-2 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-600 text-sm font-medium transition-colors cursor-pointer"
           >
             ✕
           </button>
@@ -1193,6 +1202,6 @@
     <span id="toastMessage"></span>
   </div>
 
-  <script src="app.js?v=20261225f"></script>
+  <script src="app.js?v=20261226a"></script>
 </body>
 </html>

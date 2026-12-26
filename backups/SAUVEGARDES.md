@@ -32,3 +32,9 @@ Dire à l'assistant : *« Restaure la dernière version »* — il restaurera ce
 - Cartes annonces en grille 2 colonnes avec photo (lazy), tag VENDU, compteur photos
 - Messagerie style WhatsApp : bulles reçues/envoyées, ✓✓, séparateurs de jour, bouton WhatsApp
 - Cache-buster app.js v=20261225f
+
+## 26/12/2026 — Lot 1+2+3 appliqué + nom du vendeur sur les cartes
+- Accueil compressé (lot 3) : H1 réduit, pavé descriptif supprimé, recherche en 2 rangées, bandeau d'installation sobre
+- Cartes annonces v2 (lot 2) : titre d'abord, prix ensuite, description 1 ligne, compteur photos 📷, nom du vendeur 👤 affiché
+- OG tags (lot 1) : aperçu WhatsApp/Facebook au partage du lien (og:title/description/image)
+- Cache-buster app.js v=20261226a

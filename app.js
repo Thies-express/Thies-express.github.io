@@ -1205,6 +1205,7 @@
                 <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/95 text-stone-800 shadow-xs">
                   ${escapeHTML(ad.category)}
                 </span>
+                <span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-lg bg-black/60 text-white text-[10px] font-bold" data-photo-count-for="${escapeHTML(ad.id)}" style="display:none"></span>
                 ${
                   ad.status === 'vendu'
                     ? `<span class="absolute inset-0 flex items-center justify-center pointer-events-none"><span class="px-4 py-1.5 rounded-xl bg-red-600/90 text-white text-base sm:text-lg font-extrabold tracking-widest -rotate-6 shadow-lg">VENDU</span></span>`
@@ -1229,17 +1230,20 @@
                 </span>
               </div>
 
-              <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+              <div class="p-3.5 flex-1 flex flex-col justify-between gap-2">
                 <div>
-                  <div class="text-base sm:text-lg font-extrabold text-terracotta-700">
-                    ${adPriceLabel(ad)}
-                  </div>
-                  <h3 class="text-sm sm:text-base font-bold text-stone-900 line-clamp-1 mt-0.5 group-hover:text-terracotta-600 transition-colors">
+                  <h3 class="text-[15px] font-extrabold text-stone-900 line-clamp-2 leading-snug group-hover:text-terracotta-600 transition-colors">
                     ${escapeHTML(ad.title)}
                   </h3>
-                  <p class="text-xs text-stone-500 line-clamp-2 mt-1">
+                  <div class="text-lg font-extrabold text-terracotta-700 mt-0.5">
+                    ${adPriceLabel(ad)}
+                  </div>
+                  <p class="text-xs text-stone-500 line-clamp-1 mt-0.5">
                     ${escapeHTML(ad.description)}
                   </p>
+                  <div class="text-[11px] font-semibold text-stone-600 mt-1 truncate">
+                    👤 ${escapeHTML(ad.seller || 'Vendeur Thies-Express')}
+                  </div>
                   ${renderRatingLine(ad.id)}
                 </div>
 
