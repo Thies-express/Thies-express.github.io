@@ -945,7 +945,7 @@
       let messagesPollTimer = null;
       function messagesSeenKey() { return `thies_express_last_seen_messages_${normalizePhoneKey(currentAccount && currentAccount.phone)}`; }
       function setMessagesBadge(count) {
-        ['messagesBadge', 'profileMessagesBadge', 'menuProfileBadge', 'menuMessagesBadge'].forEach((id) => {
+        ['messagesBadge', 'profileMessagesBadge', 'menuProfileBadge'].forEach((id) => {
           const el = document.getElementById(id);
           if (!el) return;
           el.textContent = String(count);
@@ -1800,12 +1800,6 @@
         else openAccountModal();
       });
       document.getElementById('menuProfileItem').addEventListener('click', () => { closeAccountMenu(); openProfilePage(); });
-      document.getElementById('menuMessagesItem').addEventListener('click', () => {
-        if (currentAccount && currentAccount.phone) localStorage.setItem(messagesSeenKey(), new Date().toISOString());
-        setMessagesBadge(0);
-        closeAccountMenu();
-        openProfilePage();
-      });
       document.getElementById('menuLogoutItem').addEventListener('click', () => { closeAccountMenu(); logoutAccount(); });
       document.addEventListener('click', (e) => {
         const dd = document.getElementById('accountMenuDropdown');
