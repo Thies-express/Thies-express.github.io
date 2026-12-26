@@ -49,3 +49,9 @@ Dire à l'assistant : *« Restaure la dernière version »* — il restaurera ce
 - Compteurs (Publiées/En vente/Vendues) masqués sur la boutique publique
 - Fonction SQL sécurisée shop_address(p_name) créée côté Supabase (testée OK) : renvoie l'adresse d'une boutique sans exposer la table accounts
 - Cache-buster app.js v=20261226e
+
+## 26/12/2026 — Refonte console admin à onglets (en attente validation)
+- Navigation par onglets : Vue d'ensemble / Annonces / Vendeurs / Trafic / Support / Réglages
+- En-tête dégradé sombre + badge version, onglets en pilules avec état actif
+- Nouveau filtre de recherche dans la modération (compteur visible/total)
+- Cache-buster app.js v=20261226f

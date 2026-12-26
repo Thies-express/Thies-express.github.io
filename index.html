@@ -70,6 +70,15 @@
     }
     .lift-card { transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease; }
     .lift-card:hover { transform: translateY(-4px); box-shadow: 0 16px 34px -16px rgb(120 53 15 / .25); }
+    /* ===== Console admin (scope #adminModal) ===== */
+    #adminModal .adm-header { background: linear-gradient(120deg, #0c0a09 0%, #292524 48%, #7c2d12 115%); position: sticky; top: 0; z-index: 20; box-shadow: 0 6px 24px -12px rgb(0 0 0 / .35); }
+    #adminModal .adm-version { font-size: 10px; font-weight: 800; letter-spacing: .4px; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.22); color: #fde8d7; }
+    #adminModal .adm-tabs { scrollbar-width: none; }
+    #adminModal .adm-tabs::-webkit-scrollbar { display: none; }
+    #adminModal .adm-tab { flex-shrink: 0; font-size: 12px; font-weight: 700; padding: 8px 14px; border-radius: 999px; border: 1px solid #e7e5e4; background: #fff; color: #57534e; cursor: pointer; transition: background .15s ease, color .15s ease, border-color .15s ease, transform .1s ease; }
+    #adminModal .adm-tab:hover { background: #fafaf9; border-color: #d6d3d1; }
+    #adminModal .adm-tab:active { transform: scale(.97); }
+    #adminModal .adm-tab.is-active { background: #1c1917; color: #fff; border-color: #1c1917; box-shadow: 0 4px 14px -6px rgb(28 25 23 / .5); }
     /* ===== Profil vendeur redesigné (scope #profilePage) ===== */
     #profilePage .prf-hero { background: linear-gradient(135deg, #1c1917 0%, #44403c 60%, #9a3412 130%); color: #fff; padding: 22px 18px 18px; border-radius: 0 0 28px 28px; }
     #profilePage .prf-hero-top { display: flex; align-items: center; gap: 14px; max-width: 56rem; margin: 0 auto; }
@@ -868,10 +877,10 @@
   <!-- Modale Espace Administrateur (Connexion par identifiants + Trafic interne) -->
   <div id="adminModal" class="fixed inset-0 z-50 hidden bg-stone-50 overflow-y-auto">
     <div class="bg-white w-full min-h-full">
-      <div class="px-5 py-4 bg-stone-900 text-white flex items-center justify-between gap-3">
+      <div class="adm-header px-5 py-4 text-white flex items-center justify-between gap-3">
         <div>
-          <h3 class="text-base sm:text-lg font-bold">Espace Administrateur — Thies-Express</h3>
-          <p class="text-xs text-stone-300">Accès réservé avec vos identifiants • Suivi du trafic • build v3.0</p>
+          <h3 class="text-base sm:text-lg font-bold flex items-center gap-2 flex-wrap">🛡️ Espace Administrateur <span class="adm-version">Thies-Express • v3.1</span></h3>
+          <p class="text-xs text-stone-300">Console d'administration sécurisée • accès réservé</p>
         </div>
         <button type="button" id="closeAdminModalBtn" class="px-3 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800 font-semibold cursor-pointer" aria-label="Fermer">
           ← Retour au site
@@ -927,6 +936,15 @@
 
       <!-- Tableau de bord trafic (visible uniquement après authentification admin) -->
       <div id="adminDashboard" class="hidden p-5 sm:p-6 space-y-6 max-h-[82vh] overflow-y-auto">
+        <!-- Navigation par onglets de la console -->
+        <nav class="adm-tabs flex gap-1.5 overflow-x-auto pb-1" aria-label="Sections de la console admin">
+          <button type="button" data-admin-tab="overview" class="adm-tab is-active">📊 Vue d'ensemble</button>
+          <button type="button" data-admin-tab="moderation" class="adm-tab">📢 Annonces</button>
+          <button type="button" data-admin-tab="people" class="adm-tab">👥 Vendeurs</button>
+          <button type="button" data-admin-tab="traffic" class="adm-tab">📈 Trafic</button>
+          <button type="button" data-admin-tab="support" class="adm-tab">🆘 Support</button>
+          <button type="button" data-admin-tab="settings" class="adm-tab">⚙️ Réglages</button>
+        </nav>
         <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-200">
           <div class="text-xs sm:text-sm text-stone-600">
             Connecté en tant qu'administrateur : <strong id="adminCurrentUserLabel" class="text-stone-900"></strong>
@@ -963,7 +981,8 @@
           </div>
         </div>
 
-        <!-- Indicateurs clés du trafic interne -->
+        <!-- ===== Onglet : Vue d'ensemble ===== -->
+        <section data-admin-panel="overview" class="space-y-4">
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           <div class="p-4 rounded-2xl bg-gradient-to-br from-stone-50 to-white border border-stone-200 shadow-2xs">
             <div class="flex items-center justify-between text-xs font-semibold text-stone-500">
@@ -1017,30 +1036,42 @@
           </div>
         </div>
 
-        <!-- Vue ordonnée côte à côte : Journal récent & Modération -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        </section>
+
+        <!-- ===== Onglet : Annonces & modération ===== -->
+        <section data-admin-panel="moderation" class="space-y-3 hidden">
+          <input
+            id="adminAdsSearch"
+            type="search"
+            placeholder="🔍 Filtrer les annonces (titre, catégorie, vendeur, paiement…)"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-xs sm:text-sm bg-white focus:outline-none focus:border-terracotta-500"
+          />
           <div class="rounded-2xl border border-stone-200 bg-white overflow-hidden">
             <div class="px-4 py-3 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
-              <h4 class="text-sm font-bold text-stone-900">Journal récent du trafic interne</h4>
+              <h4 class="text-sm font-bold text-stone-900">📢 Annonces publiées &amp; modération</h4>
+              <span id="adminAdsCount" class="text-[11px] font-semibold text-stone-500"></span>
+            </div>
+            <div id="adminAdsList" class="divide-y divide-stone-100 max-h-96 overflow-y-auto text-xs">
+              <!-- Injecté dynamiquement -->
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Onglet : Trafic ===== -->
+        <section data-admin-panel="traffic" class="hidden">
+          <div class="rounded-2xl border border-stone-200 bg-white overflow-hidden">
+            <div class="px-4 py-3 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
+              <h4 class="text-sm font-bold text-stone-900">📈 Journal du trafic interne</h4>
               <span class="text-[11px] font-semibold text-stone-500">Dernières actions</span>
             </div>
-            <div id="trafficLogList" class="divide-y divide-stone-100 max-h-56 overflow-y-auto text-xs">
+            <div id="trafficLogList" class="divide-y divide-stone-100 max-h-[60vh] overflow-y-auto text-xs">
               <!-- Injecté dynamiquement -->
             </div>
           </div>
+        </section>
 
-          <div class="rounded-2xl border border-stone-200 bg-white overflow-hidden">
-            <div class="px-4 py-3 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
-              <h4 class="text-sm font-bold text-stone-900">Annonces publiées &amp; modération</h4>
-              <span class="text-[11px] font-semibold text-stone-500">Contrôle direct</span>
-            </div>
-            <div id="adminAdsList" class="divide-y divide-stone-100 max-h-56 overflow-y-auto text-xs">
-              <!-- Injecté dynamiquement -->
-            </div>
-          </div>
-        </div>
-
-        <!-- Indicateurs plateforme (Supabase) -->
+        <!-- ===== Onglet : Vue d'ensemble (indicateurs plateforme) ===== -->
+        <section data-admin-panel="overview" class="space-y-4 hidden">
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           <div class="p-4 rounded-2xl bg-gradient-to-br from-violet-50 to-white border border-violet-200 shadow-2xs">
             <div class="flex items-center justify-between text-xs font-semibold text-violet-800">
@@ -1072,7 +1103,10 @@
           </div>
         </div>
 
-        <!-- Vendeurs vérifiés, top vues, quartiers, blocages, utilisateurs -->
+        </section>
+
+        <!-- ===== Onglet : Vendeurs & utilisateurs ===== -->
+        <section data-admin-panel="people" class="hidden">
         <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-5 gap-4">
           <div class="rounded-2xl border border-stone-200 bg-white overflow-hidden">
             <div class="px-4 py-3 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
@@ -1128,8 +1162,10 @@
             </div>
           </div>
         </div>
+        </section>
 
-        <!-- Support : signalements des utilisateurs -->
+        <!-- ===== Onglet : Support ===== -->
+        <section data-admin-panel="support" class="hidden">
         <div class="rounded-2xl border border-stone-200 bg-white overflow-hidden">
           <div class="px-4 py-3 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
             <h4 class="text-sm font-bold text-stone-900">🆘 Support — signalements utilisateurs</h4>
@@ -1140,6 +1176,10 @@
           </div>
         </div>
 
+        </section>
+
+        <!-- ===== Onglet : Réglages ===== -->
+        <section data-admin-panel="settings" class="space-y-4 hidden">
         <!-- Modifier ses identifiants administrateur -->
         <form id="adminCredentialsForm" class="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-3">
           <h4 class="text-sm font-bold text-stone-900">Changer mes identifiants administrateur</h4>
@@ -1175,6 +1215,7 @@
             Actuellement, les données et l'authentification admin fonctionnent dans le navigateur. Pour une mise en ligne publique à grande échelle, connectez ce site à une API backend (Node.js/Express, Python/FastAPI ou Firebase/Supabase) afin de valider les identifiants admin côté serveur et stocker les annonces et statistiques dans une base de données sécurisée.
           </p>
         </div>
+        </section>
       </div>
     </div>
   </div>
@@ -1214,6 +1255,6 @@
     <span id="toastMessage"></span>
   </div>
 
-  <script src="app.js?v=20261226e"></script>
+  <script src="app.js?v=20261226f"></script>
 </body>
 </html>

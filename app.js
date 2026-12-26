@@ -2346,9 +2346,43 @@
           });
         }
 
+        applyAdminAdsFilter();
         document.getElementById('newAdminUser').value = adminCreds.username;
         document.getElementById('newAdminPass').value = '';
       }
+
+      // ===== Navigation par onglets de la console admin =====
+      function switchAdminTab(name) {
+        document.querySelectorAll('#adminModal [data-admin-tab]').forEach((btn) => {
+          btn.classList.toggle('is-active', btn.getAttribute('data-admin-tab') === name);
+        });
+        document.querySelectorAll('#adminModal [data-admin-panel]').forEach((panel) => {
+          panel.classList.toggle('hidden', panel.getAttribute('data-admin-panel') !== name);
+        });
+      }
+      document.querySelectorAll('#adminModal [data-admin-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => switchAdminTab(btn.getAttribute('data-admin-tab')));
+      });
+
+      // Filtre de recherche dans la liste de modération (onglet Annonces)
+      function applyAdminAdsFilter() {
+        const input = document.getElementById('adminAdsSearch');
+        const q = input ? input.value.trim().toLowerCase() : '';
+        let total = 0;
+        let visible = 0;
+        document.querySelectorAll('#adminAdsList > div').forEach((row) => {
+          total += 1;
+          const match = !q || row.textContent.toLowerCase().includes(q);
+          row.classList.toggle('hidden', !match);
+          if (match) visible += 1;
+        });
+        const countEl = document.getElementById('adminAdsCount');
+        if (countEl) {
+          countEl.textContent = total === 0 ? 'Aucune annonce' : (q ? visible + ' / ' + total + ' annonce(s)' : total + ' annonce(s)');
+        }
+      }
+      const adminAdsSearchInput = document.getElementById('adminAdsSearch');
+      if (adminAdsSearchInput) adminAdsSearchInput.addEventListener('input', applyAdminAdsFilter);
 
       function openAdminModal() {
         adminLoginError.classList.add('hidden');
@@ -2356,6 +2390,7 @@
           scheduleAdminAutoLogout();
           adminLoginForm.classList.add('hidden');
           adminDashboard.classList.remove('hidden');
+          switchAdminTab('overview');
           renderAdminDashboard();
         } else {
           adminDashboard.classList.add('hidden');
@@ -2452,6 +2487,7 @@
         adminLoginForm.classList.add('hidden');
         adminDashboard.classList.remove('hidden');
         scheduleAdminAutoLogout();
+        switchAdminTab('overview');
         renderAdminDashboard();
         showToast('Connecté en tant qu\'administrateur.');
       });
