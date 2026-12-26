@@ -43,7 +43,7 @@
 
       // ===== Photos via Cloudflare Worker + R2 (réduit l'egress Supabase) =====
       const PHOTO_WORKER_URL = 'https://thies-photos.gocheikh1.workers.dev';
-      const PHOTO_SECRET = '61b2a62270e29af05d04e65713e17e53';
+      const PHOTO_SECRET = '92f303491f915369dff84fcbbed8f286521047b4e9769bf6';
       const PHOTO_PUBLIC_BASE = 'https://pub-528bc54840df41e58030365f74bbb884.r2.dev';
 
       // ===== Helpers partagés =====

@@ -105,3 +105,8 @@ Dire à l'assistant : *« Restaure la dernière version »* — il restaurera ce
 - Grille d'annonces : actualisation légère toutes les 60 s (au lieu de 10 s), complète toutes les 10 min
 - Messages vendeurs (30 s) : pause aussi quand l'onglet est masqué
 - Reprise immédiate au retour sur l'onglet (inchangé)
+
+## 2026-12-26 — Rotation du secret d'upload R2 + renforcement du Worker
+- Nouveau secret d'upload : régénéré et intégré dans `app.js` (PHOTO_SECRET).
+- Worker `thies-photos` redéployé via wrangler : vérification des magic bytes (JPEG/PNG/WebP/GIF), limite 3 Mo, rate limit 60 uploads/h/IP (KV `thies-express-ratelimit`), origines restrictives.
+- Tests validés : upload valide 200 + URL R2 publique, ancien secret 401, faux fichier 415, >3 Mo 413.
