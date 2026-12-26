@@ -65,3 +65,8 @@ Dire à l'assistant : *« Restaure la dernière version »* — il restaurera ce
 - Menu compte simplifié : Mon profil + Se déconnecter uniquement
 - Les messages restent accessibles via la page « Mon profil » (section discussion + badge non-lus)
 - Cache-buster app.js v=20261226h
+
+## 26/12/2026 — Cloche 🔔 remise dans l'en-tête (commit 0aaee62)
+- La cloche de notifications est réaffichée à côté du bouton compte (badge non-lus)
+- Clic sur la cloche = messages lus + ouverture de la page profil
+- Masquage CSS limité à #openProfileBtn et #connectedChip
