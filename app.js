@@ -650,6 +650,10 @@
         if (currentAccount && currentAccount.name) {
           accountBtnLabel.textContent = currentAccount.name;
           accountBtn.classList.add('border-pine-300', 'bg-pine-50/70');
+          const menuNameEl = document.getElementById('accountMenuName');
+          if (menuNameEl) menuNameEl.textContent = currentAccount.name;
+          const chevronEl = document.getElementById('accountMenuChevron');
+          if (chevronEl) chevronEl.classList.remove('hidden');
           document.getElementById('connectedChipName').textContent = currentAccount.name;
           connectedChip.classList.remove('hidden');
           connectedChip.classList.add('flex');
@@ -663,6 +667,9 @@
           setMessagesBadge(0);
           stopMessageNotifications();
           accountBtnLabel.textContent = 'Se connecter';
+          closeAccountMenu();
+          const chevronElOff = document.getElementById('accountMenuChevron');
+          if (chevronElOff) chevronElOff.classList.add('hidden');
           accountBtn.classList.remove('border-pine-300', 'bg-pine-50/70');
           connectedChip.classList.add('hidden');
           connectedChip.classList.remove('flex');
@@ -938,7 +945,7 @@
       let messagesPollTimer = null;
       function messagesSeenKey() { return `thies_express_last_seen_messages_${normalizePhoneKey(currentAccount && currentAccount.phone)}`; }
       function setMessagesBadge(count) {
-        ['messagesBadge', 'profileMessagesBadge'].forEach((id) => {
+        ['messagesBadge', 'profileMessagesBadge', 'menuProfileBadge', 'menuMessagesBadge'].forEach((id) => {
           const el = document.getElementById(id);
           if (!el) return;
           el.textContent = String(count);
@@ -1773,7 +1780,39 @@
         document.getElementById('loginErrorBox').classList.add('hidden');
       }
 
-      accountBtn.addEventListener('click', openAccountModal);
+      // ===== Menu compte fusionné (profil + notifications + déconnexion) =====
+      function closeAccountMenu() {
+        const dd = document.getElementById('accountMenuDropdown');
+        if (dd) dd.classList.add('hidden');
+        const ch = document.getElementById('accountMenuChevron');
+        if (ch) ch.style.transform = '';
+      }
+      function toggleAccountMenu() {
+        const dd = document.getElementById('accountMenuDropdown');
+        if (!dd) return;
+        const willOpen = dd.classList.contains('hidden');
+        dd.classList.toggle('hidden', !willOpen);
+        const ch = document.getElementById('accountMenuChevron');
+        if (ch) ch.style.transform = willOpen ? 'rotate(180deg)' : '';
+      }
+      accountBtn.addEventListener('click', () => {
+        if (currentAccount && currentAccount.name) toggleAccountMenu();
+        else openAccountModal();
+      });
+      document.getElementById('menuProfileItem').addEventListener('click', () => { closeAccountMenu(); openProfilePage(); });
+      document.getElementById('menuMessagesItem').addEventListener('click', () => {
+        if (currentAccount && currentAccount.phone) localStorage.setItem(messagesSeenKey(), new Date().toISOString());
+        setMessagesBadge(0);
+        closeAccountMenu();
+        openProfilePage();
+      });
+      document.getElementById('menuLogoutItem').addEventListener('click', () => { closeAccountMenu(); logoutAccount(); });
+      document.addEventListener('click', (e) => {
+        const dd = document.getElementById('accountMenuDropdown');
+        if (dd && !dd.classList.contains('hidden') && !e.target.closest('#accountBtn') && !e.target.closest('#accountMenuDropdown')) {
+          closeAccountMenu();
+        }
+      });
       document.getElementById('closeAccountModalBtn').addEventListener('click', closeAccountModal);
       document.getElementById('cancelAccountModalBtn').addEventListener('click', closeAccountModal);
       accountTabSignupBtn.addEventListener('click', () => setAccountTab('signup'));

@@ -55,3 +55,8 @@ Dire à l'assistant : *« Restaure la dernière version »* — il restaurera ce
 - En-tête dégradé sombre + badge version, onglets en pilules avec état actif
 - Nouveau filtre de recherche dans la modération (compteur visible/total)
 - Cache-buster app.js v=20261226f
+
+## 26/12/2026 — Menu compte fusionné (profil + notifications + déconnexion)
+- Un seul bouton « Nom ▾ » avec menu déroulant façon site pro
+- Items : Mon profil, Notifications (badges synchronisés), Se déconnexion
+- Anciens boutons masqués par CSS ; cache-buster app.js v=20261226g
