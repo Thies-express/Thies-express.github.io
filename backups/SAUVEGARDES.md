@@ -75,3 +75,8 @@ Dire à l'assistant : *« Restaure la dernière version »* — il restaurera ce
 - index.html : title enrichi, meta description, robots meta, canonical, JSON-LD schema.org WebSite
 - robots.txt + sitemap.xml créés et servis (vérifiés en ligne)
 - Objectif : indexation Google Search
+
+## 2026-12-26 — Google Search Console
+- Propriete thiesexpress.com verifiee (fichier googlec5268116fa53ff8e.html, commit adb5943)
+- Sitemap.xml soumis a Google Search Console
+- Suivre : Indexation > Pages ; test "site:thiesexpress.com" dans quelques jours
