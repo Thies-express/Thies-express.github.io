@@ -60,3 +60,8 @@ Dire à l'assistant : *« Restaure la dernière version »* — il restaurera ce
 - Un seul bouton « Nom ▾ » avec menu déroulant façon site pro
 - Items : Mon profil, Notifications (badges synchronisés), Se déconnexion
 - Anciens boutons masqués par CSS ; cache-buster app.js v=20261226g
+
+## 26/12/2026 — Option « Notifications » retirée du menu compte (commit 6345e17)
+- Menu compte simplifié : Mon profil + Se déconnecter uniquement
+- Les messages restent accessibles via la page « Mon profil » (section discussion + badge non-lus)
+- Cache-buster app.js v=20261226h
