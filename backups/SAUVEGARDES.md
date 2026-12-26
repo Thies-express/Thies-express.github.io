@@ -70,3 +70,8 @@ Dire à l'assistant : *« Restaure la dernière version »* — il restaurera ce
 - La cloche de notifications est réaffichée à côté du bouton compte (badge non-lus)
 - Clic sur la cloche = messages lus + ouverture de la page profil
 - Masquage CSS limité à #openProfileBtn et #connectedChip
+
+## 2026-12-26 — SEO Google (commit a0d7b2a)
+- index.html : title enrichi, meta description, robots meta, canonical, JSON-LD schema.org WebSite
+- robots.txt + sitemap.xml créés et servis (vérifiés en ligne)
+- Objectif : indexation Google Search
