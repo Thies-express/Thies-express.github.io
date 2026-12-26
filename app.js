@@ -486,7 +486,7 @@
 
       // Rafraîchissement ÉCONOME en données (egress) :
       // - au chargement / retour d'onglet : chargement complet (full=true)
-      // - en polling 10 s : uniquement les annonces CRÉÉES depuis le dernier tirage
+      // - en polling 60 s : uniquement les annonces CRÉÉES depuis le dernier tirage
       let adsLastTs = '';
       let adsPollCount = 0;
       let lastAdminRenderSig = '';
@@ -1000,20 +1000,23 @@
       function startMessageNotifications() {
         if (messagesPollTimer) return;
         checkNewMessages(true);
-        messagesPollTimer = setInterval(() => checkNewMessages(false), 30000);
+        // En pause quand l'onglet est masqué (économie de données mobile) ;
+        // vérification immédiate au retour sur l'onglet.
+        messagesPollTimer = setInterval(() => { if (!document.hidden) checkNewMessages(false); }, 30000);
       }
       function stopMessageNotifications() {
         if (messagesPollTimer) { clearInterval(messagesPollTimer); messagesPollTimer = null; }
       }
 
-      // ===== Actualisation automatique de la grille d'annonces (toutes les 10 s) =====
-      // En pause quand l'onglet est masqué (économie de données mobile) ; reprise immédiate au retour.
-      const ADS_POLL_MS = 10000;
+      // ===== Actualisation automatique de la grille d'annonces (toutes les 60 s) =====
+      // En pause quand l'onglet est masqué (économie de données mobile/batterie) ;
+      // reprise immédiate au retour sur l'onglet.
+      const ADS_POLL_MS = 60000;
       let adsPollTimer = setInterval(() => {
         if (document.hidden) return;
-        // Toutes les 5 min, un rechargement complet attrape aussi suppressions/modifs
+        // Toutes les 10 min, un rechargement complet attrape aussi suppressions/modifs
         adsPollCount++;
-        refreshAdsFromSupabase(adsPollCount % 30 === 0);
+        refreshAdsFromSupabase(adsPollCount % 10 === 0);
       }, ADS_POLL_MS);
       let lastFullRefresh = 0;
       document.addEventListener('visibilitychange', () => {
@@ -3026,7 +3029,7 @@
 
       // ===== Suppression d'annonce (admin, tous points d'entrée) =====
       // Liste locale des annonces supprimées hors ligne : empêche leur « résurrection »
-      // par l'actualisation automatique toutes les 10 s quand Supabase a été injoignable.
+      // par l'actualisation automatique toutes les 60 s quand Supabase a été injoignable.
       const DELETED_ADS_KEY = 'thies_express_deleted_ads_v1';
       function getDeletedAdIds() {
         try { return JSON.parse(localStorage.getItem(DELETED_ADS_KEY) || '[]'); } catch (e) { return []; }
@@ -3463,7 +3466,7 @@
         { cat: 'annonce', re: /invisible|non visible|n.apparaît|n'apparait|disparaît|disparait|pas visible|manque|annonce/,
           tip: '👁 Élément introuvable : le plus souvent c\'est le cache du téléphone. Faites un rechargement forcé (Ctrl+F5 sur PC, ou fermez complètement l\'application et rouvrez-la). Si l\'annonce a été publiée par quelqu\'un d\'autre, elle peut avoir été signalée ou bloquée par l\'administrateur.' },
         { cat: 'message', re: /message|messagerie|conversation|dialogue|whatsapp|contacter/,
-          tip: '✉️ Messagerie : les messages s\'affichent du plus récent en haut. Si un message « disparaît », rouvrez la conversation (le rafraîchissement se fait toutes les 10 secondes). Pour une réponse rapide, privilégiez le bouton WhatsApp du profil du vendeur.' },
+          tip: '✉️ Messagerie : les messages s\'affichent du plus récent en haut. Si un message « disparaît », rouvrez la conversation (le rafraîchissement se fait toutes les 60 secondes). Pour une réponse rapide, privilégiez le bouton WhatsApp du profil du vendeur.' },
         { cat: 'affichage', re: /affichage|design|mise en forme|bord|interface|thème|theme| écran blanc|ecran blanc/,
           tip: '🖥 Affichage : faites un rechargement complet (Ctrl+F5 sur PC ; fermez et rouvrez l\'application sur mobile). Si le problème persiste, joignez une capture d\'écran de ce que vous voyez.' },
         { cat: 'autre', re: /lent|ralenti|freeze|bloque|plant|bug|erreur|panne/,

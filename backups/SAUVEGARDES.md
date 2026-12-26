@@ -100,3 +100,8 @@ Dire à l'assistant : *« Restaure la dernière version »* — il restaurera ce
 - Bandeau obsolète « Passage en production publique » supprimé
 - Champ connexion : type text (le clavier autorise desormais l'e-mail) ; placeholder avec exemple e-mail
 - Manifest : entrées d'icônes any/maskable distinctes
+
+## 26/12/2026 — Polling ads 10 s → 60 s (audit eco data/batterie)
+- Grille d'annonces : actualisation légère toutes les 60 s (au lieu de 10 s), complète toutes les 10 min
+- Messages vendeurs (30 s) : pause aussi quand l'onglet est masqué
+- Reprise immédiate au retour sur l'onglet (inchangé)
