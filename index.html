@@ -821,26 +821,28 @@
     <div class="min-h-full flex flex-col">
       <div class="sticky top-0 z-10 px-5 py-4 bg-stone-900 text-white flex items-center justify-between gap-3">
         <div>
-          <h3 class="text-base sm:text-lg font-bold">Mon profil vendeur — Thies-Express</h3>
-          <p class="text-xs text-stone-300">Visibilité de vos annonces publiées • build v3.0</p>
+          <h3 id="profilePageTitle" class="text-base sm:text-lg font-bold">Mon profil vendeur — Thies-Express</h3>
+          <p id="profilePageSub" class="text-xs text-stone-300">Visibilité de vos annonces publiées • build v3.0</p>
         </div>
         <button type="button" id="closeProfileBtn" class="px-3 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800 font-semibold cursor-pointer">← Retour au site</button>
       </div>
       <div id="profileHero"><!-- Injecté dynamiquement --></div>
       <div class="max-w-5xl w-full mx-auto pt-2 pb-8">
         <div class="prf-section">
-          <h4>📦 Mes annonces</h4>
+          <h4 id="profileAdsSectionTitle">📦 Mes annonces</h4>
           <span id="profileAdsCount" class="prf-count"></span>
         </div>
         <div id="profileAdsList">
           <!-- Injecté dynamiquement -->
         </div>
-        <div class="prf-section">
-          <h4>💬 Messages des clients</h4>
-          <button type="button" id="refreshProfileMessagesBtn" class="px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold cursor-pointer">🔄 Actualiser</button>
-        </div>
-        <div id="profileMessagesList" class="px-4 space-y-4 text-sm">
-          <p class="text-stone-400">Chargement des messages…</p>
+        <div id="profileMessagesSection">
+          <div class="prf-section">
+            <h4>💬 Messages des clients</h4>
+            <button type="button" id="refreshProfileMessagesBtn" class="px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold cursor-pointer">🔄 Actualiser</button>
+          </div>
+          <div id="profileMessagesList" class="px-4 space-y-4 text-sm">
+            <p class="text-stone-400">Chargement des messages…</p>
+          </div>
         </div>
       </div>
     </div>
@@ -1202,6 +1204,6 @@
     <span id="toastMessage"></span>
   </div>
 
-  <script src="app.js?v=20261226b"></script>
+  <script src="app.js?v=20261226c"></script>
 </body>
 </html>

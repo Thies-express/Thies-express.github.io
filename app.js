@@ -680,12 +680,21 @@
         showToast('Vous êtes déconnecté de votre compte vendeur.');
       }
 
-      // ===== Page pleine : profil utilisateur (mes annonces) =====
+      // ===== Page pleine : profil utilisateur (mes annonces) / boutique publique =====
+      let publicShopSeller = null;
+      function sellerKey(name) { return String(name || '').trim().toLowerCase(); }
+      function openPublicShop(sellerName) {
+        const name = String(sellerName || '').trim();
+        if (!name) return;
+        publicShopSeller = name;
+        openProfilePage();
+      }
+
       function openProfilePage() {
         const page = document.getElementById('profilePage');
         if (!page) return;
         renderProfilePage();
-        loadProfileMessages();
+        if (!publicShopSeller) loadProfileMessages();
         page.classList.remove('hidden');
         document.body.style.overflow = 'hidden';
       }
@@ -694,6 +703,7 @@
         const page = document.getElementById('profilePage');
         if (!page || page.classList.contains('hidden')) return;
         page.classList.add('hidden');
+        publicShopSeller = null;
         if (adminModal.classList.contains('hidden')) document.body.style.overflow = '';
       }
 
@@ -702,23 +712,48 @@
         const heroEl = document.getElementById('profileHero');
         const countEl = document.getElementById('profileAdsCount');
         if (!list) return;
-        if (!currentAccount) {
-          closeProfilePage();
-          return;
+        const isPublic = Boolean(publicShopSeller);
+        // Textes d'en-tête adaptables (profil perso vs boutique publique)
+        const titleEl = document.getElementById('profilePageTitle');
+        const subEl = document.getElementById('profilePageSub');
+        const msgSection = document.getElementById('profileMessagesSection');
+        const sectionTitle = document.getElementById('profileAdsSectionTitle');
+        if (titleEl) titleEl.textContent = isPublic ? `Boutique de ${publicShopSeller} — Thies-Express` : 'Mon profil vendeur — Thies-Express';
+        if (subEl) subEl.textContent = isPublic ? 'Annonces publiées par ce vendeur • consultation publique' : 'Visibilité de vos annonces publiées • build v3.0';
+        if (msgSection) msgSection.classList.toggle('hidden', isPublic);
+        if (sectionTitle) sectionTitle.textContent = isPublic ? '🛍️ Articles de la boutique' : '📦 Mes annonces';
+        let mine;
+        if (isPublic) {
+          const key = sellerKey(publicShopSeller);
+          mine = ads.filter((a) => sellerKey(a.seller) === key);
+        } else {
+          if (!currentAccount) {
+            closeProfilePage();
+            return;
+          }
+          mine = ads.filter(isAdOwner);
         }
-        const mine = ads.filter(isAdOwner);
         const sold = mine.filter((a) => a.status === 'vendu').length;
         const available = mine.length - sold;
         if (heroEl) {
-          const initial = String(currentAccount.name || currentAccount.phone || '?').trim().charAt(0).toUpperCase();
+          const heroName = isPublic ? publicShopSeller : (currentAccount && currentAccount.name) || 'Vendeur';
+          const initial = String(heroName || '?').trim().charAt(0).toUpperCase();
+          const heroShopPhone = isPublic ? String((mine.find((a) => a.phone) || {}).phone || '') : String(currentAccount && currentAccount.phone || '');
+          const heroVerified = isPublic
+            ? mine.some((a) => verifiedSellers.has(normalizePhoneKey(a.phone)))
+            : true;
           heroEl.innerHTML = `
             <div class="prf-hero">
               <div class="prf-hero-top">
                 <div class="prf-avatar">${escapeHTML(initial)}</div>
                 <div class="min-w-0">
-                  <div class="prf-name">${escapeHTML(currentAccount.name || 'Vendeur')}</div>
-                  <div class="prf-sub">📞 ${escapeHTML(currentAccount.phone || '—')} • Thiès</div>
-                  <div class="prf-badges"><span class="prf-pill">⭐ Vendeur vérifié</span><span class="prf-pill">🟢 Actif récemment</span></div>
+                  <div class="prf-name">${escapeHTML(heroName)}</div>
+                  <div class="prf-sub">${heroShopPhone ? '📞 ' + escapeHTML(heroShopPhone) + ' • Thiès' : '📍 Thiès'}</div>
+                  <div class="prf-badges">
+                    ${heroVerified ? '<span class="prf-pill">⭐ Vendeur vérifié</span>' : ''}
+                    ${isPublic && heroShopPhone ? `<a href="https://wa.me/221${escapeHTML(heroShopPhone.replace(/\D+/g, ''))}" target="_blank" rel="noopener noreferrer" class="prf-pill" style="background:#16a34a;border-color:#15803d;color:#fff">💬 WhatsApp</a>` : ''}
+                    <span class="prf-pill">🟢 Actif récemment</span>
+                  </div>
                 </div>
               </div>
               <div class="prf-stats">
@@ -730,7 +765,9 @@
         }
         if (countEl) countEl.textContent = mine.length + ' annonce(s)';
         if (!mine.length) {
-          list.innerHTML = '<div style="grid-column:1/-1" class="p-4 text-stone-500">Vous n\'avez pas encore publié d\'annonce. Cliquez sur « Déposer une annonce ».</div>';
+          list.innerHTML = isPublic
+            ? '<div style="grid-column:1/-1" class="p-4 text-stone-500">Ce vendeur n\'a pas encore d\'annonce en ligne.</div>'
+            : '<div style="grid-column:1/-1" class="p-4 text-stone-500">Vous n\'avez pas encore publié d\'annonce. Cliquez sur « Déposer une annonce ».</div>';
           return;
         }
         list.innerHTML = mine
@@ -751,8 +788,8 @@
                   <div class="prf-ad-price">${adPriceLabel(ad)}</div>
                   <div class="prf-ad-actions">
                     <button type="button" data-profile-view="${escapeHTML(ad.id)}" class="prf-act prf-act-view">👁️ Voir</button>
-                    <button type="button" data-profile-sold="${escapeHTML(ad.id)}" class="prf-act ${vendu ? 'prf-act-del' : 'prf-act-sold'}">${vendu ? '↩️ En vente' : '✅ Vendu'}</button>
-                    <button type="button" data-profile-delete="${escapeHTML(ad.id)}" class="prf-act prf-act-del">🗑️</button>
+                    ${isPublic ? '' : `<button type="button" data-profile-sold="${escapeHTML(ad.id)}" class="prf-act ${vendu ? 'prf-act-del' : 'prf-act-sold'}">${vendu ? '↩️ En vente' : '✅ Vendu'}</button>
+                    <button type="button" data-profile-delete="${escapeHTML(ad.id)}" class="prf-act prf-act-del">🗑️</button>`}
                   </div>
                 </div>
               </div>
@@ -1241,7 +1278,7 @@
                   <p class="text-xs text-stone-500 line-clamp-1 mt-0.5">
                     ${escapeHTML(ad.description)}
                   </p>
-                  <div class="text-[11px] font-semibold text-stone-600 mt-1 truncate">
+                  <div class="text-[11px] font-semibold text-stone-600 mt-1 truncate cursor-pointer hover:text-terracotta-700 hover:underline" data-seller-shop="${escapeHTML(ad.seller || '')}" title="Voir la boutique de ce vendeur">
                     👤 ${escapeHTML(ad.seller || 'Vendeur Thies-Express')}
                   </div>
                   ${renderRatingLine(ad.id)}
@@ -1271,6 +1308,12 @@
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
             deleteAdCompletely(btn.getAttribute('data-admin-delete-ad'));
+          });
+        });
+        adsGrid.querySelectorAll('[data-seller-shop]').forEach((el) => {
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openPublicShop(el.getAttribute('data-seller-shop'));
           });
         });
       }
@@ -1382,7 +1425,7 @@
             </p>
 
             <div class="p-3.5 rounded-xl bg-stone-50 border border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div class="flex items-center gap-3 min-w-0">
+              <div class="flex items-center gap-3 min-w-0 cursor-pointer group/shop" data-seller-shop="${escapeHTML(ad.seller || '')}" title="Voir la boutique de ce vendeur">
                 <span class="w-11 h-11 shrink-0 rounded-full bg-gradient-to-br from-terracotta-500 to-terracotta-700 text-white flex items-center justify-center text-lg font-extrabold shadow-sm">${escapeHTML((ad.seller || '?').trim().charAt(0).toUpperCase())}</span>
                 <div class="min-w-0">
                   <div class="text-[11px] font-semibold text-stone-500">Vendeur à Thiès</div>
@@ -1443,6 +1486,8 @@
         document.body.style.overflow = 'hidden';
 
         document.getElementById('closeDetailModalBtn').addEventListener('click', closeDetailModal);
+        const shopBlock = detailModalContent.querySelector('[data-seller-shop]');
+        if (shopBlock) shopBlock.addEventListener('click', () => { closeDetailModal(); openPublicShop(shopBlock.getAttribute('data-seller-shop')); });
 
         const detailContactBtn = document.getElementById('detailContactBtn');
         if (detailContactBtn) {
