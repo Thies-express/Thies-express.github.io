@@ -38,3 +38,8 @@ Dire à l'assistant : *« Restaure la dernière version »* — il restaurera ce
 - Cartes annonces v2 (lot 2) : titre d'abord, prix ensuite, description 1 ligne, compteur photos 📷, nom du vendeur 👤 affiché
 - OG tags (lot 1) : aperçu WhatsApp/Facebook au partage du lien (og:title/description/image)
 - Cache-buster app.js v=20261226a
+
+## 26/12/2026 — Boutique vendeur publique (commit 670c493)
+- Le nom du vendeur (👤 sur les cartes + bloc vendeur de la fiche détail) est cliquable
+- Ouvre la page « Boutique de X » accessible à tous : hero, 3 compteurs, grille d'annonces en lecture seule (bouton 👁️ Voir), bouton WhatsApp
+- Section messages cachée en mode public ; cache-buster app.js v=20261226c
