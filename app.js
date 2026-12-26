@@ -1382,9 +1382,16 @@
             </p>
 
             <div class="p-3.5 rounded-xl bg-stone-50 border border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <div class="text-xs font-semibold text-stone-500">Vendeur à Thiès</div>
-                <div class="text-sm font-bold text-stone-900">${escapeHTML(ad.seller)} • ${escapeHTML(ad.phone)}</div>
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-11 h-11 shrink-0 rounded-full bg-gradient-to-br from-terracotta-500 to-terracotta-700 text-white flex items-center justify-center text-lg font-extrabold shadow-sm">${escapeHTML((ad.seller || '?').trim().charAt(0).toUpperCase())}</span>
+                <div class="min-w-0">
+                  <div class="text-[11px] font-semibold text-stone-500">Vendeur à Thiès</div>
+                  <div class="text-base font-extrabold text-stone-900 truncate flex items-center gap-1.5">
+                    ${escapeHTML(ad.seller || 'Vendeur Thies-Express')}
+                    ${verifiedSellers.has(normalizePhoneKey(ad.phone)) ? `<span class="shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-pine-600 text-white" title="Vendeur vérifié">✓ Vérifié</span>` : ''}
+                  </div>
+                  <div class="text-[11px] text-stone-500">📞 ${escapeHTML(ad.phone || '—')}</div>
+                </div>
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 ${
