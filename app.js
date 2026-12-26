@@ -688,6 +688,27 @@
         if (!name) return;
         publicShopSeller = name;
         openProfilePage();
+        enrichPublicShopHero(name);
+      }
+      // Récupère l'adresse du compte vendeur pour l'afficher dans le hero de la boutique publique
+      async function enrichPublicShopHero(name) {
+        try {
+          const rows = await sbSelect('accounts', `name=eq.${encodeURIComponent(name)}&select=address&limit=1`);
+          const addr = rows && rows.length && rows[0].address ? String(rows[0].address).trim() : '';
+          if (addr) {
+            const sub = document.querySelector('#profileHero .prf-sub');
+            if (sub && sub.textContent.indexOf(addr) === -1) sub.innerHTML += ' • 📍 ' + escapeHTML(addr);
+          }
+        } catch (e) { /* colonne address pas encore créée : on ignore */ }
+      }
+      // Insertion de compte tolérante : si la colonne 'address' n'existe pas encore en base, on réessaie sans
+      async function insertAccountSafe(obj) {
+        try {
+          await sbInsert('accounts', obj);
+        } catch (err) {
+          delete obj.address;
+          await sbInsert('accounts', obj);
+        }
       }
 
       function openProfilePage() {
@@ -756,11 +777,11 @@
                   </div>
                 </div>
               </div>
-              <div class="prf-stats">
+              ${isPublic ? '' : `<div class="prf-stats">
                 <div class="prf-stat"><b>${mine.length}</b><span>Publiées</span></div>
                 <div class="prf-stat"><b>${available}</b><span>En vente</span></div>
                 <div class="prf-stat"><b>${sold}</b><span>Vendues</span></div>
-              </div>
+              </div>`}
             </div>`;
         }
         if (countEl) countEl.textContent = mine.length + ' annonce(s)';
@@ -1767,6 +1788,7 @@
         const phone = document.getElementById('accPhone').value.trim();
         const password = document.getElementById('accPassword').value;
         const defaultPayment = document.getElementById('accDefaultPayment').value;
+        const address = (document.getElementById('accAddress') && document.getElementById('accAddress').value.trim()) || '';
 
         if (!name || !phone || password.length < 4) {
           accountErrorBox.textContent = 'Renseignez votre nom, votre téléphone et un mot de passe d\'au moins 4 caractères.';
@@ -1785,12 +1807,12 @@
           // Nouveau compte sécurisé (Supabase Auth) si un e-mail est fourni.
           if (email) {
             const authUser = await signUpAuth(email, password);
-            await sbInsert('accounts', {
-              phone_key: phoneKey, name, phone, email,
+            await insertAccountSafe({
+              phone_key: phoneKey, name, phone, email, address,
               user_id: authUser && authUser.id ? authUser.id : null,
               password_hash: '', default_payment: defaultPayment
             });
-            currentAccount = { name, phone, defaultPayment };
+            currentAccount = { name, phone, address, defaultPayment };
             saveAccount(currentAccount);
             updateAccountUI();
             accountForm.reset();
@@ -1810,7 +1832,7 @@
             accountErrorBox.classList.remove('hidden');
             return;
           }
-          await sbInsert('accounts', { phone_key: phoneKey, name, phone, password_hash: await hashSecret(password), default_payment: defaultPayment });
+          await insertAccountSafe({ phone_key: phoneKey, name, phone, address, password_hash: await hashSecret(password), default_payment: defaultPayment });
         } catch (err) {
           console.error('Erreur création compte:', err);
           accountErrorBox.textContent = 'Création du compte impossible : ' + (err && err.message ? err.message : 'vérifiez votre connexion internet') + '.';
@@ -1818,7 +1840,7 @@
           return;
         }
 
-        currentAccount = { name, phone, defaultPayment };
+        currentAccount = { name, phone, address, defaultPayment };
         saveAccount(currentAccount);
         updateAccountUI();
         accountForm.reset();
