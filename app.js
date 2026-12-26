@@ -691,15 +691,17 @@
         enrichPublicShopHero(name);
       }
       // Récupère l'adresse du compte vendeur pour l'afficher dans le hero de la boutique publique
+      // (via la fonction SQL sécurisée shop_address, car la table accounts est protégée)
       async function enrichPublicShopHero(name) {
         try {
-          const rows = await sbSelect('accounts', `name=eq.${encodeURIComponent(name)}&select=address&limit=1`);
-          const addr = rows && rows.length && rows[0].address ? String(rows[0].address).trim() : '';
+          const rows = await sbRpc('shop_address', { p_name: name });
+          const first = rows && rows.length ? rows[0] : null;
+          const addr = first ? String(first.shop_address !== undefined ? first.shop_address : (typeof first === 'string' ? first : '')).trim() : '';
           if (addr) {
             const sub = document.querySelector('#profileHero .prf-sub');
             if (sub && sub.textContent.indexOf(addr) === -1) sub.innerHTML += ' • 📍 ' + escapeHTML(addr);
           }
-        } catch (e) { /* colonne address pas encore créée : on ignore */ }
+        } catch (e) { /* fonction shop_address pas encore créée : on ignore */ }
       }
       // Insertion de compte tolérante : si la colonne 'address' n'existe pas encore en base, on réessaie sans
       async function insertAccountSafe(obj) {
