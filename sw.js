@@ -1,5 +1,5 @@
 // Service Worker — Thies-Express (cache offline basique)
-const CACHE_NAME = 'thies-express-v9';
+const CACHE_NAME = 'thies-express-v10';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -27,14 +27,18 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  // Ne mettre en cache que les requêtes GET réussies du même origine
+  if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   // Laisser passer Supabase et les CDN (toujours réseau d'abord)
   if (url.origin !== location.origin) return;
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+        }
         return response;
       })
       .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))

@@ -46,6 +46,26 @@
       const PHOTO_SECRET = '61b2a62270e29af05d04e65713e17e53';
       const PHOTO_PUBLIC_BASE = 'https://pub-528bc54840df41e58030365f74bbb884.r2.dev';
 
+      // ===== Helpers partagés =====
+      // Normalise un numéro au format international 221xxxxxxxxx (évite les liens wa.me/221221...)
+      function buildWhatsAppNumber(phone) {
+        let digits = String(phone || '').replace(/\D+/g, '');
+        if (digits.startsWith('00221')) digits = digits.slice(2);
+        if (!digits) return '';
+        return digits.startsWith('221') ? digits : '221' + digits;
+      }
+      // Neutralise les formules Excel dans un export CSV (injection =, +, -, @)
+      function escapeCsvCell(val) {
+        let s = String(val == null ? '' : val);
+        if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+        return '"' + s.replace(/"/g, '""') + '"';
+      }
+      // N'autorise que les URLs d'images sûres (https ou data:image)
+      function isSafeImageUrl(url) {
+        const s = String(url || '').trim();
+        return /^https:\/\//i.test(s) || /^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(s);
+      }
+
       async function uploadPhotoToR2(dataUrl, key) {
         const blob = await (await fetch(dataUrl)).blob();
         const res = await fetch(PHOTO_WORKER_URL + '/photos/' + encodeURIComponent(key), {
@@ -53,7 +73,7 @@
           headers: { 'X-Upload-Secret': PHOTO_SECRET, 'Content-Type': 'image/jpeg' },
           body: blob
         });
-        if (!res.ok) throw new Error('Upload photo échoué (' + res.status + ')');
+        if (!res.ok) throw new Error('Envoi de la photo impossible (' + res.status + ')');
         return PHOTO_PUBLIC_BASE + '/' + encodeURIComponent(key);
       }
 
@@ -769,9 +789,10 @@
           const heroName = isPublic ? publicShopSeller : (currentAccount && currentAccount.name) || 'Vendeur';
           const initial = String(heroName || '?').trim().charAt(0).toUpperCase();
           const heroShopPhone = isPublic ? String((mine.find((a) => a.phone) || {}).phone || '') : String(currentAccount && currentAccount.phone || '');
+          const myPhoneKey = normalizePhoneKey(currentAccount && currentAccount.phone);
           const heroVerified = isPublic
             ? mine.some((a) => verifiedSellers.has(normalizePhoneKey(a.phone)))
-            : true;
+            : Boolean(myPhoneKey && verifiedSellers.has(myPhoneKey));
           heroEl.innerHTML = `
             <div class="prf-hero">
               <div class="prf-hero-top">
@@ -781,7 +802,7 @@
                   <div class="prf-sub">${heroShopPhone ? '📞 ' + escapeHTML(heroShopPhone) + ' • Thiès' : '📍 Thiès'}</div>
                   <div class="prf-badges">
                     ${heroVerified ? '<span class="prf-pill">⭐ Vendeur vérifié</span>' : ''}
-                    ${isPublic && heroShopPhone ? `<a href="https://wa.me/221${escapeHTML(heroShopPhone.replace(/\D+/g, ''))}" target="_blank" rel="noopener noreferrer" class="prf-pill" style="background:#16a34a;border-color:#15803d;color:#fff">💬 WhatsApp</a>` : ''}
+                    ${isPublic && heroShopPhone ? `<a href="https://wa.me/${escapeHTML(buildWhatsAppNumber(heroShopPhone))}" target="_blank" rel="noopener noreferrer" class="prf-pill" style="background:#16a34a;border-color:#15803d;color:#fff">💬 WhatsApp</a>` : ''}
                     <span class="prf-pill">🟢 Actif récemment</span>
                   </div>
                 </div>
@@ -890,7 +911,7 @@
                 </div>
                 <div style="text-align:right">
                   <div class="prf-thread-time">${lastTime}</div>
-                  <a href="https://wa.me/221${escapeHTML(thread.other)}" target="_blank" rel="noopener noreferrer" class="prf-wa-btn">WhatsApp</a>
+                  <a href="https://wa.me/${escapeHTML(buildWhatsAppNumber(thread.other))}" target="_blank" rel="noopener noreferrer" class="prf-wa-btn">WhatsApp</a>
                 </div>
               </div>
               <div class="prf-chat">
@@ -1243,7 +1264,7 @@
         if (list.length === 0) {
           adsGrid.innerHTML = '';
           emptyState.classList.remove('hidden');
-          const hasFilter = Boolean(state.search || state.category || state.maxPrice !== null);
+          const hasFilter = Boolean(state.search || state.category || state.minPrice !== null || state.maxPrice !== null || state.paymentMethod || state.district);
           document.getElementById('emptyStateTitle').textContent = hasFilter
             ? 'Aucune annonce ne correspond à vos filtres'
             : 'Aucune annonce publiée pour le moment';
@@ -1856,11 +1877,6 @@
             openPostModal();
             return;
           }
-          if (blockedPhones.has(phoneKey)) {
-            accountErrorBox.textContent = 'Ce numéro de téléphone a été bloqué par un administrateur.';
-            accountErrorBox.classList.remove('hidden');
-            return;
-          }
           const existing = await sbSelect('accounts', `phone_key=eq.${encodeURIComponent(phoneKey)}&select=phone_key&limit=1`);
           if (existing && existing.length) {
             accountErrorBox.textContent = 'Un compte existe déjà avec ce numéro de téléphone. Utilisez l\'onglet « Se connecter ».';
@@ -1920,30 +1936,10 @@
             user = { name: row.name, phone: row.phone, default_payment: row.default_payment, password_hash: row.ok ? passwordHash : (row.no_password ? '' : null) };
           }
         } catch (errRpc) {
-          // Repli : ancienne méthode (lecture directe) si la fonction RPC n'est pas encore créée.
-          try {
-            const rows = await sbSelect('accounts', `phone_key=eq.${encodeURIComponent(normalizePhoneKey(phone))}&select=name,phone,password_hash,default_payment&limit=1`);
-            user = rows && rows.length ? rows[0] : null;
-          } catch (err) {
-            console.error('Erreur connexion:', err);
-            loginErrorBox.textContent = 'Connexion impossible : ' + (err && err.message ? err.message : 'vérifiez votre connexion internet') + '.';
-            loginErrorBox.classList.remove('hidden');
-            return;
-          }
-        }
-        // Récupération après perte des mots de passe (colonne restaurée vide) :
-        // le premier essai de connexion définit le nouveau mot de passe.
-        if (user && !user.password_hash) {
-          try {
-            await sbUpdate('accounts', `phone_key=eq.${encodeURIComponent(normalizePhoneKey(phone))}`, { password_hash: passwordHash });
-            user.password_hash = passwordHash;
-            showToast('Nouveau mot de passe défini pour votre compte.');
-          } catch (err) {
-            console.error('Réinitialisation mot de passe impossible:', err);
-            loginErrorBox.textContent = 'Réinitialisation impossible : ' + (err && err.message ? err.message : 'erreur inconnue') + '.';
-            loginErrorBox.classList.remove('hidden');
-            return;
-          }
+          console.error('Erreur connexion:', errRpc);
+          loginErrorBox.textContent = 'Connexion impossible pour le moment. Vérifiez votre connexion internet et réessayez dans quelques secondes.';
+          loginErrorBox.classList.remove('hidden');
+          return;
         }
         if (!user || user.password_hash !== passwordHash) {
           loginErrorBox.textContent = 'Téléphone ou mot de passe incorrect.';
@@ -2042,7 +2038,10 @@
         const curHash = await hashSecret(current);
         let ok = false;
         try {
-          ok = Boolean(await sbRpc('admin_login', { p_admin_key: normalizePhoneKey(currentAccount.phone), p_password_hash: curHash }));
+          // Correction : la vérification du mot de passe vendeur passe par login_vendeur,
+          // pas par admin_login (réservé aux comptes administrateur).
+          const rows = await sbRpc('login_vendeur', { p_phone_key: normalizePhoneKey(currentAccount.phone), p_password_hash: curHash });
+          ok = Boolean(rows && rows.length && rows[0] && rows[0].ok);
         } catch (err) { ok = false; }
         if (!ok) { showToast('Mot de passe actuel incorrect.'); return; }
         const np1 = window.prompt('Nouveau mot de passe (6 caractères minimum) :');
@@ -2123,7 +2122,7 @@
             ad.phone = phone;
             ad.district = district;
             ad.description = description;
-            ad.date = 'Modifiée';
+            ad.date = 'Modifiée le ' + new Date().toLocaleDateString('fr-FR');
             if (imageList.length) {
               ad.image = imageList[0];
               ad.images = imageList;
@@ -2468,30 +2467,10 @@
         let authenticated = false;
         try {
           const adminKey = 'admin:' + adminUser.toLowerCase();
-          // Vérification stricte : seul un identifiant admin EXISTANT avec le bon mot de passe passe.
-          // La création automatique n'est permise que s'il n'existe AUCUN compte admin (tout premier déploiement).
-          let allAdmins = null; // null => chemin RPC (hash jamais exposé)
-          try {
-            // RLS v2 : vérification côté base, le hash n'est jamais exposé.
-            authenticated = Boolean(await sbRpc('admin_login', { p_admin_key: adminKey, p_password_hash: enteredHash }));
-          } catch (errRpc) {
-            // Repli : ancienne méthode si la fonction RPC n'existe pas encore.
-            allAdmins = await sbSelect('accounts', `phone_key=like.admin:*&select=phone_key,password_hash&limit=50`);
-          }
-          const match = allAdmins ? allAdmins.find((row) => row.phone_key === adminKey) : null;
-          if (match) {
-            authenticated = Boolean(match.password_hash) && enteredHash === match.password_hash;
-          } else if ((allAdmins === null && !authenticated) || (allAdmins && allAdmins.length === 0)) {
-            // Tout premier accès absolu : cet identifiant devient administrateur (à faire immédiatement)
-            if (allAdmins === null) {
-              // Chemin RPC : vérifier si AUCUN compte admin n'existe (phone_key reste lisible).
-              const exists = await sbSelect('accounts', 'phone_key=like.admin:*&select=phone_key&limit=1').catch(() => []);
-              if (exists && exists.length > 0) throw new Error('identifiants incorrects');
-            }
-            await sbUpsert('accounts', [{ phone_key: adminKey, name: adminUser, phone: '', password_hash: enteredHash, default_payment: '' }]);
-            authenticated = true;
-            showToast('Compte administrateur créé. Notez vos identifiants précieusement.');
-          }
+          // Sécurité : vérification stricte côté base via la fonction RPC admin_login.
+          // Aucune création automatique ni repli côté client : seul un compte admin
+          // EXISTANT avec le bon mot de passe peut se connecter.
+          authenticated = Boolean(await sbRpc('admin_login', { p_admin_key: adminKey, p_password_hash: enteredHash }));
         } catch (err) {
           console.error('Supabase admin indisponible:', err);
           adminFailedAttempts += 1;
@@ -2560,8 +2539,8 @@
           ad.seller,
           ad.phone,
           ad.date || ''
-        ].map((val) => `"${String(val || '').replace(/"/g, '""')}"`).join(','));
-        const csvContent = [headers.join(','), ...rows].join('\n');
+        ].map(escapeCsvCell).join(','));
+        const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
         triggerFileDownload('thies-express-annonces.csv', csvContent, 'text/csv;charset=utf-8');
         showToast('Export CSV téléchargé.');
       });
@@ -2893,7 +2872,7 @@
                 <div class="text-sm text-stone-800 mt-1.5 whitespace-pre-line">${escapeHTML(msg.body)}</div>
                 <div class="mt-2 flex flex-wrap gap-2">
                   <a href="tel:${escapeHTML(msg.from_phone)}" class="px-3 py-1.5 rounded-lg bg-stone-900 text-white text-[11px] font-bold">Appeler</a>
-                  <a href="https://wa.me/221${escapeHTML(msg.from_phone)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-pine-700 text-white text-[11px] font-bold">WhatsApp</a>
+                  <a href="https://wa.me/${escapeHTML(buildWhatsAppNumber(msg.from_phone))}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-pine-700 text-white text-[11px] font-bold">WhatsApp</a>
                 </div>
               </div>
             `)
@@ -2929,7 +2908,13 @@
       }
 
       function openAdFromHash() {
-        const hash = decodeURIComponent(location.hash || '');
+        let hash = '';
+        try {
+          hash = decodeURIComponent(location.hash || '');
+        } catch (err) {
+          console.warn('Hash URL ignoré (encodage invalide).');
+          return;
+        }
         const match = hash.match(/^#ad-(.+)$/);
         if (match) {
           const ad = ads.find((item) => item.id === match[1]);
@@ -3155,7 +3140,7 @@
         } catch (err) {
           console.error('Liste des utilisateurs indisponible:', err);
           const detail = err && err.message ? err.message : String(err);
-          list.innerHTML = '<div class="p-3.5 text-red-600">Liste indisponible : ' + detail + '</div>';
+          list.innerHTML = '<div class="p-3.5 text-red-600">Liste indisponible : ' + escapeHTML(detail) + '</div>';
         }
       }
 
@@ -3474,9 +3459,9 @@
         { cat: 'annonce', re: /photo|image|capture|affiche|poster|publier|upload|téléverser|televerser/,
           tip: '📷 Problème d\'image : les photos sont compressées automatiquement avant publication. Si une annonce reste sans photo, vérifiez la connexion (le téléversement échoue souvent sur réseau mobile lent) et réessayez avec une image de moins de 5 Mo.' },
         { cat: 'paiement', re: /prix|fcfa|payer|paiement|wave|orange money|transfert|solde/,
-          tip: '💳 Paiement : vérifiez que le numéro Wave / Orange Money saisi est correct et que le soldo est suffisant. Le paiement arrive toujours après contact avec le vendeur — le site n\'encaisse aucun argent.' },
+          tip: '💳 Paiement : vérifiez que le numéro Wave / Orange Money saisi est correct et que le solde est suffisant. Le paiement arrive toujours après contact avec le vendeur — le site n\'encaisse aucun argent.' },
         { cat: 'annonce', re: /invisible|non visible|n.apparaît|n'apparait|disparaît|disparait|pas visible|manque|annonce/,
-          tip: '👁 Élément introuvable : le plus souvent c\'est le cache du téléphone. Faites un rechargement forcé (Ctrl+F5 sur PC, ou fermez l\'onglet TWA et rouvrez-le). Si l\'annonce a été publiée par quelqu\'un d\'autre, elle peut avoir été signalée ou bloquée par l\'administrateur.' },
+          tip: '👁 Élément introuvable : le plus souvent c\'est le cache du téléphone. Faites un rechargement forcé (Ctrl+F5 sur PC, ou fermez complètement l\'application et rouvrez-la). Si l\'annonce a été publiée par quelqu\'un d\'autre, elle peut avoir été signalée ou bloquée par l\'administrateur.' },
         { cat: 'message', re: /message|messagerie|conversation|dialogue|whatsapp|contacter/,
           tip: '✉️ Messagerie : les messages s\'affichent du plus récent en haut. Si un message « disparaît », rouvrez la conversation (le rafraîchissement se fait toutes les 10 secondes). Pour une réponse rapide, privilégiez le bouton WhatsApp du profil du vendeur.' },
         { cat: 'affichage', re: /affichage|design|mise en forme|bord|interface|thème|theme| écran blanc|ecran blanc/,
@@ -3749,8 +3734,9 @@
                 showToast('Signalement supprimé.');
                 loadSupportTickets();
               } else if (action === 'ouvrir') {
-                const src = btn.getAttribute('data-src');
-                if (src) window.open(src, '_blank');
+                const src = btn.getAttribute('data-src') || '';
+                // Sécurité : n'ouvrir que les URLs d'images sûres (https ou data:image)
+                if (isSafeImageUrl(src)) window.open(src, '_blank', 'noopener,noreferrer');
               }
             } catch (err) {
               console.error('Action support impossible:', err);

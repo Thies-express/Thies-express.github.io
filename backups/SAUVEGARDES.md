@@ -80,3 +80,23 @@ Dire à l'assistant : *« Restaure la dernière version »* — il restaurera ce
 - Propriete thiesexpress.com verifiee (fichier googlec5268116fa53ff8e.html, commit adb5943)
 - Sitemap.xml soumis a Google Search Console
 - Suivre : Indexation > Pages ; test "site:thiesexpress.com" dans quelques jours
+
+## 26/12/2026 — Audit sécurité & corrections P0/P1
+### Sécurité critique (app.js)
+- Supprimé l'auto-création de compte admin côté client (risque : n'importe qui pouvait créer un compte admin)
+- Supprimé le repli « mot de passe vide = connexion ouverte » (risque : prise de compte / ATO)
+- Supprimé le repli lecture directe password_hash dans la connexion vendeur
+- « Changer de mot de passe » (vendeur) utilise desormais login_vendeur (etait admin_login = toujours « incorrect »)
+### Bugs corrigés
+- CSP : ajout du domaine Worker R2 → les photos ne retombent plus en base64 dans Supabase
+- Liens WhatsApp : helper buildWhatsAppNumber (plus de wa.me/221221... si le numéro a deja l'indicatif)
+- Filtres : « aucun résultat » s'affiche desormais pour prix min / paiement / quartier
+- Badge « Vendeur vérifié » plus affiché a tort sur son propre profil
+- Export CSV : neutralisation injection formules Excel + BOM UTF-8 (accents)
+- URL hash mal formées : plus d'exception au chargement ; captures support ouvertes uniquement si URL sûre
+- Service Worker : ne met plus en cache que les GET réussi (v10)
+### Textes
+- « interested » → « intéressés par » ; « soldo » → « solde » ; « Ex: » → « Ex. : » partout
+- Bandeau obsolète « Passage en production publique » supprimé
+- Champ connexion : type text (le clavier autorise desormais l'e-mail) ; placeholder avec exemple e-mail
+- Manifest : entrées d'icônes any/maskable distinctes

@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#c2410c" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.tailwindcss.com; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://dsdcofgwbnmafziwnytc.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.tailwindcss.com; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://dsdcofgwbnmafziwnytc.supabase.co https://thies-photos.gocheikh1.workers.dev; base-uri 'self'; form-action 'self'; object-src 'none'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <!-- Données structurées (rich results Google) -->
   <script type="application/ld+json">
@@ -534,7 +534,7 @@
             id="accName"
             type="text"
             required
-            placeholder="Ex: Moussa Diop / Thiès Tech"
+            placeholder="Ex. : Moussa Diop / Thiès Tech"
             class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-terracotta-500"
           />
         </div>
@@ -545,7 +545,7 @@
             id="accPhone"
             type="tel"
             required
-            placeholder="Ex: 77 123 45 67"
+            placeholder="Ex. : 77 123 45 67"
             class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-terracotta-500"
           />
         </div>
@@ -555,7 +555,7 @@
           <input
             id="accAddress"
             type="text"
-            placeholder="Ex: Thiès Centre, Marché, Quartier Yoff..."
+            placeholder="Ex. : Thiès Centre, Marché, Quartier Yoff..."
             class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-terracotta-500"
           />
         </div>
@@ -565,7 +565,7 @@
           <input
             id="accEmail"
             type="email"
-            placeholder="Ex: moussa@exemple.sn"
+            placeholder="Ex. : moussa@exemple.sn"
             class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-terracotta-500"
           />
         </div>
@@ -619,9 +619,11 @@
           <label for="loginPhone" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Téléphone ou e-mail *</label>
           <input
             id="loginPhone"
-            type="tel"
+            type="text"
+            inputmode="text"
+            autocomplete="username"
             required
-            placeholder="Ex: 77 123 45 67"
+            placeholder="Ex. : 77 123 45 67 ou moussa@exemple.sn"
             class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-terracotta-500"
           />
         </div>
@@ -682,7 +684,7 @@
             id="adTitle"
             type="text"
             required
-            placeholder="Ex: Samsung Galaxy A55 256Go comme neuf"
+            placeholder="Ex. : Samsung Galaxy A55 256Go comme neuf"
             class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-terracotta-500"
           />
         </div>
@@ -717,7 +719,7 @@
               type="number"
               min="0"
               step="100"
-              placeholder="Ex: 165000"
+              placeholder="Ex. : 165000"
               class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-terracotta-500"
             />
           </div>
@@ -759,7 +761,7 @@
             id="adDistrict"
             type="text"
             maxlength="60"
-            placeholder="Ex: Thiès Plateau, Missirah, Sir Jofort…"
+            placeholder="Ex. : Thiès Plateau, Missirah, Sir Jofort…"
             class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:border-terracotta-500"
           />
         </div>
@@ -844,7 +846,7 @@
       <form id="contactForm" class="p-5 space-y-3.5">
         <div id="contactPhoneWrap">
           <label for="contactPhoneInput" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Votre téléphone *</label>
-          <input id="contactPhoneInput" type="tel" placeholder="Ex: 77 123 45 67" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-pine-500" />
+          <input id="contactPhoneInput" type="tel" placeholder="Ex. : 77 123 45 67" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-pine-500" />
         </div>
         <div>
           <label for="contactBodyInput" class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Votre message *</label>
@@ -864,7 +866,7 @@
       <div class="px-5 py-4 bg-stone-900 text-white flex items-center justify-between">
         <div>
           <h3 class="text-base font-bold">💬 Mes messages reçus</h3>
-          <p class="text-xs text-stone-300">Messages des acheteurs interested dans vos annonces</p>
+          <p class="text-xs text-stone-300">Messages des acheteurs intéressés par vos annonces</p>
         </div>
         <button type="button" id="closeInboxModalBtn" class="p-1.5 rounded-lg text-stone-300 hover:text-white hover:bg-stone-800 cursor-pointer" aria-label="Fermer">✕</button>
       </div>
@@ -880,7 +882,7 @@
       <div class="sticky top-0 z-10 px-5 py-4 bg-stone-900 text-white flex items-center justify-between gap-3">
         <div>
           <h3 id="profilePageTitle" class="text-base sm:text-lg font-bold">Mon profil vendeur — Thies-Express</h3>
-          <p id="profilePageSub" class="text-xs text-stone-300">Visibilité de vos annonces publiées • build v3.0</p>
+          <p id="profilePageSub" class="text-xs text-stone-300">Visibilité de vos annonces publiées</p>
         </div>
         <button type="button" id="closeProfileBtn" class="px-3 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800 font-semibold cursor-pointer">← Retour au site</button>
       </div>
@@ -1247,13 +1249,7 @@
           </button>
         </form>
 
-        <!-- Repères pour passage en production avec serveur dédié -->
-        <div class="p-4 rounded-2xl bg-stone-900 text-stone-200 space-y-2 text-xs">
-          <div class="font-bold text-white">Passage en production publique (sécurité serveur)</div>
-          <p class="text-stone-300 leading-relaxed">
-            Actuellement, les données et l'authentification admin fonctionnent dans le navigateur. Pour une mise en ligne publique à grande échelle, connectez ce site à une API backend (Node.js/Express, Python/FastAPI ou Firebase/Supabase) afin de valider les identifiants admin côté serveur et stocker les annonces et statistiques dans une base de données sécurisée.
-          </p>
-        </div>
+
         </section>
       </div>
     </div>
