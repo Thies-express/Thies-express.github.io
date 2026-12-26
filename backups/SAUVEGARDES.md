@@ -43,3 +43,9 @@ Dire à l'assistant : *« Restaure la dernière version »* — il restaurera ce
 - Le nom du vendeur (👤 sur les cartes + bloc vendeur de la fiche détail) est cliquable
 - Ouvre la page « Boutique de X » accessible à tous : hero, 3 compteurs, grille d'annonces en lecture seule (bouton 👁️ Voir), bouton WhatsApp
 - Section messages cachée en mode public ; cache-buster app.js v=20261226c
+
+## 26/12/2026 — Champ adresse à l'inscription + compteurs retirés (commits 5d18b78, c141655)
+- Formulaire d'inscription : nouveau champ « Adresse / Quartier » (accAddress)
+- Compteurs (Publiées/En vente/Vendues) masqués sur la boutique publique
+- Fonction SQL sécurisée shop_address(p_name) créée côté Supabase (testée OK) : renvoie l'adresse d'une boutique sans exposer la table accounts
+- Cache-buster app.js v=20261226e
