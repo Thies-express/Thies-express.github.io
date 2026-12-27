@@ -38,7 +38,7 @@
         });
       } catch (err) { /* localStorage indisponible : on continue sans migration */ }
       const SB_URL = 'https://dsdcofgwbnmafziwnytc.supabase.co';
-      const SB_KEY = 'sb_publishable_jBmaDnAuQXTvDPK75nk0Sg_vIw3FSQx';
+      const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRzZGNvZmd3Ym5tYWZ6aXdueXRjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2NjY1MzQsImV4cCI6MjExMzI0MjUzNH0.EW_1BugV3ArVFHb-F-sLrSB1LSqcpAdzoS8FCEwZZEw';
       const AUTH_SESSION_KEY = 'thies_express_auth_session';
 
       // ===== Photos via Cloudflare Worker + R2 (réduit l'egress Supabase) =====
