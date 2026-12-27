@@ -1,5 +1,11 @@
 # Sauvegardes — Thiès-Express
 
+## 27/12/2026 — Fix critique + début migration Supabase Auth
+- ⚠️ **Incident détecté et corrigé** : la clé `sb_publishable_...` utilisée par le site avait été révoquée (réponse « Unregistered API key » / HTTP 401) → le site était hors ligne pour tous les visiteurs.
+- **Correctif** : bascule de `SB_KEY` vers la clé **anon JWT** du projet (conçue pour être publique, protégée par RLS). Commits `b8407fc` + `6de0deb` (SW v11). Vérifié en live : REST 200, Auth 200.
+- **Migration progressive vendeurs → Supabase Auth** (commit `d1443c8`) : à chaque connexion/inscription téléphone réussie, un compte Auth est créé/vérifié en arrière-plan (e-mail synthétique `{numéro}.vendeur@thiesexpress.com`) et `accounts.user_id` est lié à `auth.uid()`. Aucune session Auth conservée (évite les 401 après expiration) ; non bloquant en cas d'échec.
+- État RLS constaté : RLS activé partout mais plusieurs politiques « public ALL » trop permissives (accounts, messages, reviews, verified_sellers, blocked_users) — à durcir progressivement après la migration.
+
 ## Dernière sauvegarde
 - **Fichier** : `thies-express-sauvegarde-20261223-mobile.zip`
 - **Date** : 2026-12-23 (avant l'optimisation smartphone)
