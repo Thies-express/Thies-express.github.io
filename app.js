@@ -1852,6 +1852,7 @@
         else openAccountModal();
       });
       document.getElementById('menuProfileItem').addEventListener('click', () => { closeAccountMenu(); openProfilePage(); });
+      document.getElementById('menuChangePassItem').addEventListener('click', () => { closeAccountMenu(); changePasswordFlow(); });
       document.getElementById('menuLogoutItem').addEventListener('click', () => { closeAccountMenu(); logoutAccount(); });
       document.addEventListener('click', (e) => {
         const dd = document.getElementById('accountMenuDropdown');
