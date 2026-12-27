@@ -1,5 +1,11 @@
 # Sauvegardes — Thiès-Express
 
+## 27/12/2026 — Bug #1 corrigé (arguments inversés dans ensureVendeurAuth)
+- **Signalement** : « Arguments inversés dans sbUpdate() au sein de ensureVendeurAuth() (app.js:155) » — **bug confirmé et corrigé**.
+- La signature de `sbUpdate(table, query, row)` (app.js:366) était appelée avec les 2 derniers arguments inversés dans `ensureVendeurAuth()` (ligne 155) : le lien `accounts.user_id ↔ auth.uid()` échouait silencieusement (`.catch(() => {})`), bloquant la migration Auth des vendeurs.
+- **Correctif** : appel corrigé en `sbUpdate('accounts', 'phone_key=eq.…', { user_id: user.id })`. Tous les autres appels `sbUpdate` vérifiés : cohérents.
+- Version bump : `app.js?v=20261227c`, `CACHE_NAME` = `thies-express-v12`.
+
 ## 27/12/2026 — Fix critique + début migration Supabase Auth
 - ⚠️ **Incident détecté et corrigé** : la clé `sb_publishable_...` utilisée par le site avait été révoquée (réponse « Unregistered API key » / HTTP 401) → le site était hors ligne pour tous les visiteurs.
 - **Correctif** : bascule de `SB_KEY` vers la clé **anon JWT** du projet (conçue pour être publique, protégée par RLS). Commits `b8407fc` + `6de0deb` (SW v11). Vérifié en live : REST 200, Auth 200.

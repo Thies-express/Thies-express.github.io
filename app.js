@@ -152,7 +152,7 @@
             } catch (eSignup) { console.warn('Migration Auth vendeur ignorée:', eSignup && eSignup.message); return; }
           }
           if (user && user.id) {
-            await sbUpdate('accounts', { user_id: user.id }, `phone_key=eq.${encodeURIComponent(phoneKey)}`).catch(() => {});
+            await sbUpdate('accounts', `phone_key=eq.${encodeURIComponent(phoneKey)}`, { user_id: user.id }).catch(() => {});
           }
         } catch (e) { /* non bloquant : la connexion continue normalement */ }
       }
