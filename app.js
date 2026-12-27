@@ -2100,8 +2100,24 @@
       const changePassBtn = document.getElementById('changePassBtn');
       if (changePassBtn) changePassBtn.addEventListener('click', changePasswordFlow);
 
+      // Garde anti-double publication (double clic / double tap sur mobile)
+      let publishLock = false;
+      function lockPublishButton(locked) {
+        const btn = postAdForm.querySelector('button[type="submit"]');
+        if (!btn) return;
+        btn.disabled = locked;
+        if (locked) { btn.dataset.label = btn.textContent; btn.textContent = '⏳ Publication en cours…'; }
+        else if (btn.dataset.label) { btn.textContent = btn.dataset.label; }
+      }
       postAdForm.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (publishLock) { showToast('⏳ Votre annonce est en cours de publication, veuillez patienter.'); return; }
+        publishLock = true;
+        lockPublishButton(true);
+        try { await handleAdSubmit(e); }
+        finally { publishLock = false; lockPublishButton(false); }
+      });
+      async function handleAdSubmit(e) {
         if (!currentAccount || !currentAccount.name) {
           closePostModal();
           openAccountModal();
@@ -2216,7 +2232,7 @@
         renderAds();
         notifySavedSearchesOfNewAd(newAd);
         showToast('Votre annonce a bien été publiée sur Thies-Express !');
-      });
+      }
 
       // ===== Prévisualisation photos (max 5) =====
       function renderPhotoPreview() {

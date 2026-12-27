@@ -1,5 +1,11 @@
 # Sauvegardes — Thiès-Express
 
+## 27/12/2026 — Bug doublon d'annonce corrigé
+- **Signalement** : annonce « BMW X4 » dupliquée (2 cartes identiques).
+- **Cause vérifiée en base** : 2 lignes Supabase créées à 1,7 s d'intervalle (double tap sur « Publier » sans garde anti-double-envoi).
+- **Correctifs** : (1) verrou `publishLock` + bouton désactivé « ⏳ Publication en cours… » pendant l'insertion ; (2) ligne dupliquée supprimée de Supabase (`thies-1798332181356`). Le cache local des appareils est remplacé par la liste serveur au prochain chargement complet.
+- Version bump : `app.js?v=20261227d`, `CACHE_NAME` = `thies-express-v12`.
+
 ## 27/12/2026 — Bug #1 corrigé (arguments inversés dans ensureVendeurAuth)
 - **Signalement** : « Arguments inversés dans sbUpdate() au sein de ensureVendeurAuth() (app.js:155) » — **bug confirmé et corrigé**.
 - La signature de `sbUpdate(table, query, row)` (app.js:366) était appelée avec les 2 derniers arguments inversés dans `ensureVendeurAuth()` (ligne 155) : le lien `accounts.user_id ↔ auth.uid()` échouait silencieusement (`.catch(() => {})`), bloquant la migration Auth des vendeurs.
