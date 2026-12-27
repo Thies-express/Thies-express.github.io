@@ -128,6 +128,34 @@
         return data.user;
       }
       function signOutAuth() { saveAuthSession(null); }
+
+      // ===== Migration progressive vers Supabase Auth (vendeurs téléphone) =====
+      // Un compte Auth est créé/vérifié en arrière-plan à chaque connexion réussie,
+      // avec un e-mail synthétique {numéro}.vendeur@thiesexpress.com.
+      // La session Auth n'est PAS conservée (évite les 401 après expiration du jeton)
+      // ; seul l'identifiant auth.uid() est lié à la ligne accounts.
+      function synthVendeurEmail(phoneKey) {
+        return phoneKey + '.vendeur@thiesexpress.com';
+      }
+      async function ensureVendeurAuth(phoneKey, plainPassword) {
+        try {
+          if (!phoneKey || !plainPassword || String(plainPassword).length < 6) return;
+          const email = synthVendeurEmail(phoneKey);
+          let user = null;
+          try {
+            const data = await authRequest('token?grant_type=password', { email, password: plainPassword });
+            user = data && data.user;
+          } catch (eSignin) {
+            try {
+              const data = await authRequest('signup', { email, password: plainPassword });
+              user = data && data.user;
+            } catch (eSignup) { console.warn('Migration Auth vendeur ignorée:', eSignup && eSignup.message); return; }
+          }
+          if (user && user.id) {
+            await sbUpdate('accounts', { user_id: user.id }, `phone_key=eq.${encodeURIComponent(phoneKey)}`).catch(() => {});
+          }
+        } catch (e) { /* non bloquant : la connexion continue normalement */ }
+      }
       const ADMIN_MAX_ATTEMPTS = 4;
       const ADMIN_LOCKOUT_MS = 2 * 60 * 1000;
 
@@ -1887,6 +1915,7 @@
             return;
           }
           await insertAccountSafe({ phone_key: phoneKey, name, phone, address, password_hash: await hashSecret(password), default_payment: defaultPayment });
+          ensureVendeurAuth(phoneKey, password); // migration Auth en arrière-plan (non bloquant)
         } catch (err) {
           console.error('Erreur création compte:', err);
           accountErrorBox.textContent = 'Création du compte impossible : ' + (err && err.message ? err.message : 'vérifiez votre connexion internet') + '.';
@@ -1954,6 +1983,7 @@
           loginErrorBox.classList.remove('hidden');
           return;
         }
+        ensureVendeurAuth(normalizePhoneKey(phone), password); // migration Auth en arrière-plan (non bloquant)
         currentAccount = { name: user.name, phone: user.phone, defaultPayment: user.default_payment };
         saveAccount(currentAccount);
         updateAccountUI();
