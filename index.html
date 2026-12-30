@@ -456,6 +456,9 @@
       </div>
       <div class="flex flex-wrap items-center gap-3">
         <span>Paiements acceptés selon choix du vendeur : Wave • Orange Money • Espèces direct</span>
+        <span class="text-stone-300">•</span>
+        <button type="button" id="footerAboutBtn" class="font-semibold text-stone-600 hover:text-terracotta-600 transition-colors cursor-pointer">À propos</button>
+        <button type="button" id="footerPrivacyBtn" class="font-semibold text-stone-600 hover:text-terracotta-600 transition-colors cursor-pointer">Confidentialité</button>
         <button
           type="button"
           id="secretAdminTrigger"
@@ -1288,11 +1291,27 @@
     </div>
   </div>
 
+  <!-- Modale Informations (À propos / Confidentialité) -->
+  <div id="infoModal" class="fixed inset-0 z-50 hidden bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl border border-stone-200 overflow-hidden my-auto max-h-[88dvh] flex flex-col">
+      <div class="px-5 py-4 bg-stone-900 text-white flex items-center justify-between gap-3">
+        <h3 id="infoModalTitle" class="text-base font-bold">Information</h3>
+        <button type="button" id="closeInfoModalBtn" class="px-3 py-1.5 rounded-lg text-stone-200 hover:text-white hover:bg-stone-800 font-semibold cursor-pointer" aria-label="Fermer">✕</button>
+      </div>
+      <div id="infoModalBody" class="p-5 overflow-y-auto text-sm text-stone-700 leading-relaxed space-y-4 bg-stone-50">
+        <!-- Contenu injecté dynamiquement -->
+      </div>
+      <div class="px-5 py-3 bg-white border-t border-stone-200 flex justify-end">
+        <button type="button" id="infoModalOkBtn" class="px-4 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-sm font-bold cursor-pointer">J'ai compris</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Notification toast discrète -->
   <div id="toastBanner" class="fixed bottom-4 right-4 z-50 hidden max-w-sm bg-stone-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-lg border border-stone-700">
     <span id="toastMessage"></span>
   </div>
 
-  <script src="app.js?v=20261227d"></script>
+  <script src="app.js?v=20261230a"></script>
 </body>
 </html>

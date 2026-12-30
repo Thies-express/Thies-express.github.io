@@ -1,5 +1,11 @@
 # Sauvegardes — Thiès-Express
 
+## 30/12/2026 — Pages « À propos » et « Confidentialité »
+- Nouveaux liens dans le pied de page ouvrant une modale d'information (`infoModal`) :
+  - **À propos** : présentation du site, gratuité, aspects local/direct/modéré, contact WhatsApp +221 77 726 86 53.
+  - **Confidentialité** : données collectées, utilisation, conservation/sécurité, droits des utilisateurs, cookies.
+- Version bump : `app.js?v=20261230a`.
+
 ## 27/12/2026 — Bug doublon d'annonce corrigé
 - **Signalement** : annonce « BMW X4 » dupliquée (2 cartes identiques).
 - **Cause vérifiée en base** : 2 lignes Supabase créées à 1,7 s d'intervalle (double tap sur « Publier » sans garde anti-double-envoi).

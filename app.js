@@ -2493,6 +2493,72 @@
       document.getElementById('closeAdminModalBtn').addEventListener('click', closeAdminModal);
       document.getElementById('cancelAdminLoginBtn').addEventListener('click', closeAdminModal);
 
+      // ===== Pages « À propos » et « Confidentialité » (modale info) =====
+      const INFO_PAGES = {
+        about: {
+          title: 'À propos de Thies-Express',
+          body: `
+            <p class="font-semibold text-stone-900">Thies-Express, le marché local de Thiès 🇸🇳</p>
+            <p>Thies-Express est une plateforme gratuite de petites annonces dédiée à Thiès et ses environs. Elle permet aux habitants d'acheter, vendre ou échanger entre eux : véhicules, immobilier, emplois, services, alimentation, mode et bien plus encore.</p>
+            <div class="space-y-2">
+              <p>✅ <strong>100 % gratuit</strong> — publier une annonce et contacter un vendeur ne coûte rien.</p>
+              <p>📍 <strong>Local</strong> — les annonces sont centrées sur Thiès (quartiers, paiement Wave / Orange Money / espèces).</p>
+              <p>💬 <strong>Direct</strong> — contactez les vendeurs par message dans l'application ou via WhatsApp.</p>
+              <p>🔒 <strong>Modéré</strong> — les comptes et annonces suspects sont contrôlés par l'équipe d'administration.</p>
+            </div>
+            <p class="text-stone-500 text-xs">Contact & assistance : WhatsApp +221 77 726 86 53 — ou via le bouton d'assistance 💬 du site.</p>
+          `
+        },
+        privacy: {
+          title: 'Politique de confidentialité',
+          body: `
+            <p class="font-semibold text-stone-900">Vos données restent les vôtres</p>
+            <p>Cette page décrit quelles informations Thies-Express collecte, pourquoi, et comment vous pouvez les contrôler.</p>
+            <div class="space-y-3">
+              <div>
+                <p class="font-semibold text-stone-800">📦 Données collectées</p>
+                <p>Uniquement ce qui est nécessaire au fonctionnement : nom ou pseudonyme du vendeur, numéro de téléphone (ou e-mail), adresse (facultatif), contenu des annonces et photos, messages échangés entre acheteurs et vendeurs, statistiques de visite anonymisées.</p>
+              </div>
+              <div>
+                <p class="font-semibold text-stone-800">🎯 Utilisation</p>
+                <p>Vos données servent uniquement à afficher vos annonces, permettre la messagerie, lutter contre les fraudes et améliorer le site. Elles ne sont jamais vendues ni transmises à des tiers à des fins publicitaires.</p>
+              </div>
+              <div>
+                <p class="font-semibold text-stone-800">🔐 Conservation et sécurité</p>
+                <p>Les données sont hébergées sur des serveurs sécurisés (Supabase, Cloudflare). L'accès est limité à l'administration du site. Vous pouvez demander la suppression de votre compte et de vos annonces à tout moment.</p>
+              </div>
+              <div>
+                <p class="font-semibold text-stone-800">⚖️ Vos droits</p>
+                <p>Vous pouvez consulter, corriger ou supprimer vos informations. Pour cela, contactez l'administration par WhatsApp au +221 77 726 86 53 ou via le bouton d'assistance du site.</p>
+              </div>
+              <div>
+                <p class="font-semibold text-stone-800">🍪 Cookies et stockage local</p>
+                <p>Le site n'utilise pas de cookies publicitaires. Le stockage local de votre navigateur sert uniquement à vous maintenir connecté et à accélérer l'affichage hors-ligne.</p>
+              </div>
+            </div>
+            <p class="text-stone-500 text-xs">Dernière mise à jour : décembre 2026.</p>
+          `
+        }
+      };
+
+      function openInfoModal(pageKey) {
+        const page = INFO_PAGES[pageKey];
+        if (!page) return;
+        document.getElementById('infoModalTitle').textContent = page.title;
+        document.getElementById('infoModalBody').innerHTML = page.body;
+        document.getElementById('infoModal').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+      }
+      function closeInfoModal() {
+        document.getElementById('infoModal').classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+      document.getElementById('footerAboutBtn').addEventListener('click', () => openInfoModal('about'));
+      document.getElementById('footerPrivacyBtn').addEventListener('click', () => openInfoModal('privacy'));
+      document.getElementById('closeInfoModalBtn').addEventListener('click', closeInfoModal);
+      document.getElementById('infoModalOkBtn').addEventListener('click', closeInfoModal);
+      document.getElementById('infoModal').addEventListener('click', (e) => { if (e.target.id === 'infoModal') closeInfoModal(); });
+
       // Bouton « Déconnexion admin » du tableau de bord : ferme la session et le modal.
       document.getElementById('adminLogoutBtn').addEventListener('click', () => {
         isAdminAuthenticated = false;
