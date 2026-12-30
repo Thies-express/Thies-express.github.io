@@ -5,6 +5,7 @@
   - **À propos** : présentation du site, gratuité, aspects local/direct/modéré, contact WhatsApp +221 77 726 86 53.
   - **Confidentialité** : données collectées, utilisation, conservation/sécurité, droits des utilisateurs, cookies.
 - Version bump : `app.js?v=20261230a`.
+- ⚠️ **Déploiement Pages lent ce jour** : la file de build GitHub est bloquée (« building » depuis >40 min, builds c45f159 en « errored »). Le code est poussé (commit `8264151`) ; la publication se fera automatiquement dès que GitHub terminera le build. Le site reste en ligne sur la version précédente (20261227d).
 
 ## 27/12/2026 — Bug doublon d'annonce corrigé
 - **Signalement** : annonce « BMW X4 » dupliquée (2 cartes identiques).
