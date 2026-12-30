@@ -135,3 +135,12 @@ Dire à l'assistant : *« Restaure la dernière version »* — il restaurera ce
 - Nouveau secret d'upload : régénéré et intégré dans `app.js` (PHOTO_SECRET).
 - Worker `thies-photos` redéployé via wrangler : vérification des magic bytes (JPEG/PNG/WebP/GIF), limite 3 Mo, rate limit 60 uploads/h/IP (KV `thies-express-ratelimit`), origines restrictives.
 - Tests validés : upload valide 200 + URL R2 publique, ancien secret 401, faux fichier 415, >3 Mo 413.
+
+## 2026-12-30 (bis) — Aperçu photo par annonce au partage (WhatsApp/Facebook)
+- Worker `thies-photos` : nouvelle route publique `GET /og/<id>` qui génère les meta
+  tags Open Graph (og:title, og:description, og:image = 1re photo de l'annonce)
+  puis redirige vers `https://thiesexpress.com/#ad-<id>` — testé OK (200, photo R2 affichée)
+- `app.js` : le bouton « Partager l'annonce » envoie cett URL dédiée au lieu du lien `#ad-...`
+  (les messageries ignorent le fragment d'URL et ne lisent les meta tags que côté serveur)
+- Versions : `app.js?v=20261230b`, cache SW `thies-express-v13`
+- Source du worker conservée dans `cloudflare/worker.js` (+ `cloudflare/wrangler.toml`)

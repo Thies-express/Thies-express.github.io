@@ -1,0 +1,13 @@
+name = "thies-photos"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+account_id = "a88e2a9510b0b20501094befed04f0cc"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "thies-express-photos"
+
+[[kv_namespaces]]
+binding = "RATELIMIT"
+id = "c30fe3ef6a9c417dab9ca0c9670848e4"
