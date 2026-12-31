@@ -144,3 +144,15 @@ Dire à l'assistant : *« Restaure la dernière version »* — il restaurera ce
   (les messageries ignorent le fragment d'URL et ne lisent les meta tags que côté serveur)
 - Versions : `app.js?v=20261230b`, cache SW `thies-express-v13`
 - Source du worker conservée dans `cloudflare/worker.js` (+ `cloudflare/wrangler.toml`)
+
+## 2026-12-31 (ter) — Réparation du Worker (erreur 1042) + route /og en attente de jeton
+- Le déploiement wrangler précédent avait laissé le script dans un état invalide
+  (erreur CF 1042 sur toutes les URL workers.dev, y compris la racine).
+- Redéploiment propre via `wrangler deploy` (section [[routes]] commentée dans
+  `cloudflare/wrangler.toml`) : `/og/<id>` renvoie 200 avec les bons meta tags
+  (titre, prix, description, photo R2) — vérifié en production.
+- GitHub Pages débloqué : la version `app.js?v=20261230b` (commit 951c9fb) est en ligne.
+- EN ATTENTE : création de la route `thiesexpress.com/og/*` (nécessite un jeton API
+  Cloudflare avec la permission « Account → Workers Scripts → Edit », ou ajout manuel
+  dans le dashboard : Workers & Pages → thies-photos → Settings → Routes → Add).
+  Une fois la route active, basculer `adShareUrl` vers `https://thiesexpress.com/og/...`.
