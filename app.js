@@ -3015,7 +3015,7 @@
         // côté serveur, puis redirige vers le site (#ad-<id>).
         // Le lien habituel avec # fragment ne peut pas afficher de photo : les
         // plateformes de messagerie ignorent la partie # de l'URL.
-        return `https://thies-photos.gocheikh1.workers.dev/og/${encodeURIComponent(adId)}`;
+        return `https://thiesexpress.com/og/${encodeURIComponent(adId)}`;
       }
 
       function shareAd(ad) {

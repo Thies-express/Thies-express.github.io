@@ -156,3 +156,12 @@ Dire à l'assistant : *« Restaure la dernière version »* — il restaurera ce
   Cloudflare avec la permission « Account → Workers Scripts → Edit », ou ajout manuel
   dans le dashboard : Workers & Pages → thies-photos → Settings → Routes → Add).
   Une fois la route active, basculer `adShareUrl` vers `https://thiesexpress.com/og/...`.
+
+## 2026-12-31 (quater) — Route /og active sur le domaine officiel ✅
+- Route Cloudflare `thiesexpress.com/og/*` créée via l'API (POST /zones/{zone}/workers/routes,
+  nouveau jeton utilisateur) : `https://thiesexpress.com/og/<id>` renvoie 200 avec les meta
+  tags Open Graph (titre+prix, description, photo) puis redirige vers `#ad-<id>` — vérifié en prod.
+- `app.js` : `adShareUrl` pointe désormais vers `https://thiesexpress.com/og/...` (domaine officiel).
+- Versions : `app.js?v=20261231a`, cache SW `thies-express-v14`.
+- NOTE : le lien workers.dev fonctionne aussi en secours ; le domaine officiel est plus propre
+  pour le partage WhatsApp/Facebook.
